@@ -234,6 +234,42 @@ body.tab-we.welocked #weLock{display:block}
 #weLock .err{color:var(--bad);font-size:13px;min-height:18px}
 #nhTip{position:fixed;pointer-events:none;background:#1d2025;color:#fff;font-size:12px;padding:8px 10px;border-radius:6px;display:none;z-index:20;line-height:1.55}
 body.embed header,body.embed #mainTabs{display:none!important}
+#viewST .kpis{margin:18px 0 0}
+#viewST .kpi .s{font-size:12px;color:var(--mute);margin-top:2px}
+#viewST .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:18px;margin:18px 0}
+#viewST .grid1{display:grid;grid-template-columns:1fr;gap:18px;margin:18px 0}
+#viewST .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+#viewST .card h2{margin:0 0 4px;font-size:15px}
+#viewST p.sub{margin:0 0 12px;font-size:12px;color:var(--mute)}
+#viewST .legend{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-bottom:10px}
+#viewST .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+#viewST .editbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+#viewST .editbar button{background:var(--accent);border:0;color:#1a1a1a}
+#viewST .editbar button.sec{background:#fff;border:1px solid var(--line);color:var(--ink)}
+#viewST .nhf{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
+#viewST .nhf select,#viewST .nhf input[type=date]{padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:#fff;color:var(--ink)}
+#viewST .nhf label{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+#viewST .rng button{padding:6px 10px;font-size:12px}
+#viewST .chwrap{overflow-x:auto}
+#viewST .reqstrip{overflow-x:auto;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#viewST .reqstrip h3{font-size:12px;margin:0 0 6px;color:var(--mute);font-weight:600;text-transform:uppercase}
+#viewST .reqstrip table{font-size:12px;width:auto}
+#viewST .reqstrip th{background:#fff;color:var(--ink);border:0;border-bottom:1px solid var(--line);text-transform:none;font-size:12px}
+#viewST .reqstrip td{border:0;border-bottom:1px solid var(--line)}
+#viewST .setup input{padding:7px 9px;border:1px solid var(--line);border-radius:6px;width:100%;max-width:620px;font-size:12px;margin:4px 0 10px;display:block}
+#viewST .banner{background:#eefbdc;border:1px solid #c8ec95;color:#3d6b00;padding:8px 12px;border-radius:8px;font-size:12px;margin-top:8px}
+#viewST .note{font-size:12px;color:var(--mute);margin-top:10px}
+#viewST .nhempty{padding:36px;text-align:center;color:var(--mute);font-size:14px}
+#viewST .rate-lo{color:var(--bad);font-weight:700}
+#viewST td.n,#viewST th.n{text-align:right}
+#viewST .rng button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+#viewST td.n,#viewST th.n{text-align:center}
+#viewST #scGrid td.sel{background:#eefbdc}
+#viewST #scGrid th.sel{background:var(--accent);color:#1a1a1a}
+#viewST #scGrid td[data-d]{cursor:pointer}
+#viewST .pill{display:inline-block;border-radius:10px;padding:1px 9px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap}
+#viewST td,#viewST th{white-space:nowrap}
+#viewST td.wrap{white-space:normal;max-width:280px}
 #viewPR iframe{width:100%;height:calc(100vh - 130px);border:0;background:#fff}
 </style>
 </head>
@@ -252,7 +288,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
   <button id="btnClear">CLEAR</button>
   <button class="pri" id="btnXlsx">EXPORT EXCEL</button>
 </header>
-<nav id="mainTabs"><button data-t="pr" class="on">PUNCH REPORT</button><button data-t="nh">NEW HIRES</button><button data-t="eos">EOS REPORT</button><button data-t="sch">SCHEDULE</button><button data-t="we">W.E. REPORT</button></nav>
+<nav id="mainTabs"><button data-t="pr" class="on">PUNCH REPORT</button><button data-t="nh">NEW HIRES</button><button data-t="eos">EOS REPORT</button><button data-t="sch">SCHEDULE</button><button data-t="st">START TIMES</button><button data-t="we">W.E. REPORT</button></nav>
 <main>
   <div id="weLock"><div style="font-size:34px">🔒</div><h2 style="margin:6px 0 2px">W.E. REPORT IS LOCKED</h2><div class="hint">Enter the password. It stays unlocked on this computer for 12 hours.</div>
     <form id="weLockF"><input type="password" id="weLockPw" placeholder="Password" autocomplete="current-password"><button class="pri" type="submit">UNLOCK</button></form><div class="err" id="weLockErr"></div></div>
@@ -365,6 +401,32 @@ body.embed header,body.embed #mainTabs{display:none!important}
     <div class="card"><h2 id="scInH">Scheduled</h2><div class="scroll" style="max-height:620px"><table id="scIn"></table></div></div>
     <div class="card"><h2 id="scOffH">Off</h2><div class="scroll" style="max-height:620px"><table id="scOff"></table></div></div>
   </div>
+</div>
+<div id="viewST" style="display:none">
+  <div class="card">
+    <h2>Start Times — Posted &amp; Completed</h2>
+    <p class="sub">From the SmartSuite <b>Daily Start Time Text</b> table, saved to the <b>START TIMES</b> tab of the uAttend Google Sheet (each pull replaces those days, no duplicate lines). <b>Complete</b> = status Complete; <b>Texted</b> = Total Number Texted. Opens with what's saved in the Sheet; <b>Sync</b> pulls fresh from SmartSuite.</p>
+    <div class="editbar">
+      <button id="stSync">⟳ Sync from SmartSuite</button>
+      <button id="stCsv" class="sec">Export (CSV)</button>
+      <span id="stStatus" style="font-size:13px;color:var(--mute)"></span>
+    </div>
+    <div class="nhf">
+      <label>Site <select id="stSite"></select></label>
+      <label>Shift <select id="stShift"></select></label>
+      <label>Department <select id="stDept"></select></label>
+      <label>Status <select id="stStat"></select></label>
+      <label>Search <input id="stQ" placeholder="Site, dept, notes…" style="padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:13px"></label>
+    </div>
+    <div class="nhf">
+      <label>From <input type="date" id="stFrom"></label>
+      <label>To <input type="date" id="stTo"></label>
+      <span class="rng" id="stRng"><button data-r="today">Today</button> <button data-r="tom">Tomorrow</button> <button data-r="week">This week</button> <button data-r="last">Last week</button> <button data-r="all">All saved</button></span>
+    </div>
+  </div>
+  <div class="kpis" id="stKpis" style="margin-top:18px"></div>
+  <div class="card" style="margin-top:18px"><h2>By Day</h2><div class="scroll"><table id="stDays"></table></div></div>
+  <div class="card" style="margin-top:18px"><h2 id="stDetH">Start Times</h2><div class="scroll" style="max-height:680px"><table id="stDet"></table></div></div>
 </div>
 <div id="viewPR" style="display:none"><iframe id="prFrame" title="UPS Punch Report"></iframe></div>
 <div id="nhTip"></div>
@@ -1980,16 +2042,91 @@ let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(doc
 window.SCHTAB={show:()=>{if(!C.loaded&&!C.busy){render();load('schedulesheet')}else render()}};
 })();
 
+/* ===================== START TIMES TAB ===================== */
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store={get:k=>{try{return localStorage.getItem('we_'+k)}catch(e){return null}}};
+const EMB={url:'https://script.google.com/macros/s/AKfycbyyqUBJIC4iuC7MgxT9mBnMb3o9sAWy24vBNgn2t5UWNc5_Yk_ZHn6cN3Y4CGOS_2DtEw/exec',tok:'ups-K3XJWzFtm6iSQWjP8NhbqZm_'};
+const conn=()=>({url:store.get('nhUrl')||EMB.url,tok:store.get('nhTok')||EMB.tok});
+const T={rows:[],loaded:false,busy:false,site:'',shift:'',dept:'',stat:'',q:'',from:'',to:'',pulled:''};
+const addDays=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const today=()=>new Date().toLocaleDateString('en-CA');
+const sunOf=iso=>addDays(iso,-new Date(iso+'T00:00:00Z').getUTCDay());
+const siteNum=x=>{const m=String(x).match(/([\d.]+)/);return m?parseFloat(m[1]):9999};
+const t12=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);if(!m)return'';let h=+m[1];const ap=h<12?'AM':'PM';h=h%12||12;return h+':'+m[2]+' '+ap};
+const SC={'Complete':'#3eac40','Ready to Send':'#1e90ff','Not Ready':'#e5484d','Time Changed':'#f5a623','Cancelled':'#8a8f98','Backlog':'#8a8f98'};
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const fd=iso=>{const d=new Date(iso+'T00:00:00Z');return DOW[d.getUTCDay()]+' '+iso.slice(5,7)+'/'+iso.slice(8)};
+function parse(d){
+  const H=d.head||[],ix=n=>H.indexOf(n);
+  return (d.rows||[]).map(r=>({date:r[ix('DATE')],num:String(r[ix('SITE #')]||''),site:String(r[ix('SITE')]||'Unassigned'),shift:r[ix('SHIFT')]||'',dept:r[ix('DEPARTMENT')]||'',pos:r[ix('POSITION')]||'',
+    start:r[ix('START TIME')]||'',et:r[ix('START TIME ET')]||'',stat:r[ix('STATUS')]||'(none)',txt:r[ix('TOTAL TEXTED')]===''?null:Number(r[ix('TOTAL TEXTED')]),
+    sent:r[ix('TIME SENT OUT')]||'',toSend:r[ix('START TO SEND')]||'',toEnd:r[ix('START TO END')]||'',ver:r[ix('VERIFIED')]||'',notes:r[ix('NOTES')]||'',id:r[ix('RECORD ID')]}));
+}
+function say(t){$('stStatus').innerHTML=t}
+async function load(action){
+  if(T.busy)return;T.busy=true;$('stSync').disabled=true;
+  const t0=Date.now(),tick=setInterval(()=>say(`⏳ ${action==='starttimes'?'Pulling start times from SmartSuite and saving to Google Sheets':'Loading saved start times from Google Sheets'}… ${Math.round((Date.now()-t0)/1000)}s`),500);
+  try{
+    const c=conn(),r=await fetch(c.url+(c.url.includes('?')?'&':'?')+'action='+action+'&days=45&token='+encodeURIComponent(c.tok),{cache:'no-store'});
+    let j;try{j=await r.json()}catch(e){throw new Error('Google answered with a page instead of data — add peak_starttimes.gs and its doGet route to the Apps Script, then redeploy.')}
+    if(j.error)throw new Error(j.error);
+    T.rows=parse(j);T.loaded=true;T.pulled=j.pulled||'';
+    if(!T.from){const t=today();T.from=sunOf(t);T.to=addDays(T.from,6)}
+    say(T.rows.length?`✓ ${T.rows.length.toLocaleString()} start-time posts saved${T.pulled?' · last SmartSuite pull '+esc(T.pulled):''}${action==='starttimes'?' · saved to Google Sheets (START TIMES tab)':''}`:'Nothing saved yet — click Sync from SmartSuite.');
+    fill();render();
+  }catch(e){say('<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>')}
+  finally{clearInterval(tick);T.busy=false;$('stSync').disabled=false}
+}
+function fill(){
+  const opt=(id,key,cur,all,sort)=>{const vals=[...new Set(T.rows.map(r=>r[key]).filter(Boolean))].sort(sort||((a,b)=>a.localeCompare(b)));
+    $(id).innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(v)}</option>`).join('')};
+  opt('stSite','site',T.site,'All sites',(a,b)=>siteNum(a)-siteNum(b)||a.localeCompare(b));
+  opt('stShift','shift',T.shift,'All shifts');opt('stDept','dept',T.dept,'All departments');opt('stStat','stat',T.stat,'All statuses');
+  $('stFrom').value=T.from;$('stTo').value=T.to;
+}
+function rowsF(){const q=T.q.toLowerCase();return T.rows.filter(r=>(!T.site||r.site===T.site)&&(!T.shift||r.shift===T.shift)&&(!T.dept||r.dept.split(', ').includes(T.dept))&&(!T.stat||r.stat===T.stat)&&(!T.from||r.date>=T.from)&&(!T.to||r.date<=T.to)&&(!q||(r.site+' '+r.dept+' '+r.notes+' '+r.pos).toLowerCase().includes(q)))}
+function pill(s){return `<span class="pill" style="background:${SC[s]||'#8a8f98'}">${esc(s)}</span>`}
+function render(){
+  if(!T.loaded){['stKpis','stDays','stDet'].forEach(i=>$(i).innerHTML='');return}
+  const rows=rowsF(),done=rows.filter(r=>r.stat==='Complete'),wait=rows.filter(r=>r.stat==='Ready to Send'||r.stat==='Not Ready'),chg=rows.filter(r=>r.stat==='Time Changed'||r.stat==='Cancelled');
+  const txt=rows.reduce((a,r)=>a+(r.txt||0),0);
+  $('stKpis').innerHTML=[['Posted',rows.length,'start-time posts in range'],['Sites',new Set(rows.map(r=>r.site)).size,'with a start posted'],['Complete',done.length,rows.length?Math.round(done.length/rows.length*100)+'% of posted':'—'],['Not complete',wait.length,'Ready to Send / Not Ready'],['Changed / Cancelled',chg.length,'Time Changed or Cancelled'],['Total texted',txt,'Total Number Texted']]
+    .map(x=>`<div class="kpi"><div class="l">${x[0]}</div><div class="v">${Number(x[1]).toLocaleString()}</div><div class="s">${x[2]}</div></div>`).join('');
+  const days=[...new Set(rows.map(r=>r.date))].sort();
+  $('stDays').innerHTML=`<tr><th>Date</th><th class="n">Posted</th><th class="n">Complete</th><th class="n">Not complete</th><th class="n">Changed / Cancelled</th><th class="n">Texted</th></tr>`+
+    days.map(d=>{const r=rows.filter(x=>x.date===d);return `<tr><td><b>${fd(d)}</b></td><td class="n">${r.length}</td><td class="n">${r.filter(x=>x.stat==='Complete').length}</td><td class="n">${r.filter(x=>x.stat==='Ready to Send'||x.stat==='Not Ready').length}</td><td class="n">${r.filter(x=>x.stat==='Time Changed'||x.stat==='Cancelled').length}</td><td class="n">${r.reduce((a,x)=>a+(x.txt||0),0)}</td></tr>`}).join('')+
+    (days.length?'':'<tr><td colspan="6" class="nhempty">No start times in this range.</td></tr>');
+  const srt=rows.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:siteNum(a.num||a.site)-siteNum(b.num||b.site)||String(a.start).localeCompare(String(b.start)));
+  $('stDetH').textContent=`Start Times (${srt.length})`;
+  $('stDet').innerHTML=`<tr><th>Date</th><th>Site</th><th>Shift</th><th>Department</th><th>Position</th><th>Start</th><th>Status</th><th class="n">Texted</th><th>Sent out</th><th>Verified</th><th>Notes</th></tr>`+
+    srt.map(r=>`<tr><td>${fd(r.date)}</td><td><b>${esc(r.site)}</b></td><td>${esc(r.shift)}</td><td>${esc(r.dept)}</td><td>${esc(r.pos)}</td><td><b>${t12(r.start)||'<span style="color:var(--mute)">—</span>'}</b>${r.et?` <span style="color:var(--mute)">(${t12(r.et)} ET)</span>`:''}</td><td>${pill(r.stat)}</td><td class="n">${r.txt==null?'':r.txt}</td><td>${t12(r.sent)}</td><td>${esc(r.ver)}</td><td class="wrap">${esc(r.notes)}</td></tr>`).join('');
+  T.csv=[['Date','Site','Shift','Department','Position','Start Time','Start Time ET','Status','Total Texted','Time Sent Out','Verified','Notes']].concat(srt.map(r=>[r.date,r.site,r.shift,r.dept,r.pos,r.start,r.et,r.stat,r.txt==null?'':r.txt,r.sent,r.ver,r.notes]));
+}
+$('stSync').onclick=()=>load('starttimes');
+$('stCsv').onclick=()=>{if(!T.csv)return;const t=T.csv.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='start_times.csv';a.click()};
+[['stSite','site'],['stShift','shift'],['stDept','dept'],['stStat','stat']].forEach(([id,k])=>$(id).onchange=e=>{T[k]=e.target.value;render()});
+$('stQ').oninput=e=>{T.q=e.target.value;render()};
+$('stFrom').onchange=e=>{T.from=e.target.value;render()};$('stTo').onchange=e=>{T.to=e.target.value;render()};
+$('stRng').onclick=e=>{const r=e.target.dataset&&e.target.dataset.r;if(!r)return;const t=today();
+  if(r==='today'){T.from=T.to=t}else if(r==='tom'){T.from=T.to=addDays(t,1)}else if(r==='week'){T.from=sunOf(t);T.to=addDays(T.from,6)}else if(r==='last'){T.from=addDays(sunOf(t),-7);T.to=addDays(T.from,6)}else{T.from=T.to=''}
+  $('stFrom').value=T.from;$('stTo').value=T.to;render()};
+window.STTAB={show:()=>{if(!T.loaded&&!T.busy){load('starttimessheet')}else render()}};
+})();
+
 /* ---------- main tabs ---------- */
 (function(){
   const show=t=>{
-    document.body.classList.remove('tab-we','tab-nh','tab-pr','tab-eos','tab-sch');document.body.classList.add('tab-'+t);
+    document.body.classList.remove('tab-we','tab-nh','tab-pr','tab-eos','tab-sch','tab-st');document.body.classList.add('tab-'+t);
     document.getElementById('viewNH').style.display=t==='nh'?'':'none';
     document.getElementById('viewPR').style.display=t==='pr'?'':'none';
     document.getElementById('viewEOS').style.display=t==='eos'?'':'none';
     if(t==='eos'&&window.EOSTAB)EOSTAB.show();
     document.getElementById('viewSCH').style.display=t==='sch'?'':'none';
     if(t==='sch'&&window.SCHTAB)SCHTAB.show();
+    document.getElementById('viewST').style.display=t==='st'?'':'none';
+    if(t==='st'&&window.STTAB)STTAB.show();
     document.querySelectorAll('#mainTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
     if(t==='pr'){const f=document.getElementById('prFrame');if(!f.getAttribute('src'))f.src='punches/'}
     if(t==='nh'&&window.NHTAB)NHTAB.render();

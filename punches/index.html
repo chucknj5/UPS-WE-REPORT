@@ -39,6 +39,9 @@ main{padding:14px 20px;max-width:1500px;margin:0 auto}
 .site{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .site h2{margin:0;background:var(--brand);color:#fff;font-size:15px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center}
 .site h2 .n{background:var(--gold);color:#1a1a1a;border-radius:20px;padding:1px 10px;font-size:14px}
+.site h2 .stt{font-size:12px;font-weight:700;margin-left:10px;display:inline-flex;gap:5px;flex-wrap:wrap;vertical-align:middle}
+.site h2 .stt i{font-style:normal;background:#fff;color:#1a1a1a;border-radius:10px;padding:0 8px}
+.site h2 .stt i.ok{background:#3eac40;color:#fff}.site h2 .stt i.chg{background:#f5a623}.site h2 .stt i.no{background:transparent;color:#cfcfcf;font-weight:400;padding:0}
 .site .sub{font-size:12px;color:var(--mute);padding:6px 12px;border-bottom:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}
 .dept{border-bottom:1px solid var(--line)}
 .dept summary{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;cursor:pointer;font-weight:700;list-style:none}
@@ -225,6 +228,33 @@ function hrView(rows){
     h+=`<tr><td>${esc(L[0].site)}</td><td>${esc(d)}</td>${n.map(v=>`<td style="text-align:right;${v?`background:rgba(255,181,0,${(0.12+0.5*v/m).toFixed(2)});font-weight:700`:'color:#bbb'}">${v||'·'}</td>`).join('')}</tr>`});
   return h+'</tbody></table></div>';
 }
+/* ---------- posted start times (SmartSuite "Daily Start Time Text" via the Sheet) ---------- */
+const ST={rows:[],loaded:false,busy:false,pulled:false};
+const STEMB={url:'https://script.google.com/macros/s/AKfycbyyqUBJIC4iuC7MgxT9mBnMb3o9sAWy24vBNgn2t5UWNc5_Yk_ZHn6cN3Y4CGOS_2DtEw/exec',tok:'ups-K3XJWzFtm6iSQWjP8NhbqZm_'};
+const stKey=n=>String(n||'').replace(/\.0+$/,'');
+const t12=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);if(!m)return'';let h=+m[1];const ap=h<12?'a':'p';h=h%12||12;return h+':'+m[2]+ap};
+async function loadST(){
+  if(ST.busy)return;ST.busy=true;
+  try{
+    const g=k=>{try{return localStorage.getItem('we_'+k)}catch(e){return null}},url=g('nhUrl')||STEMB.url,tok=g('nhTok')||STEMB.tok;
+    const get=async a=>{const r=await fetch(url+(url.includes('?')?'&':'?')+'action='+a+'&days=45&token='+encodeURIComponent(tok),{cache:'no-store'});const j=await r.json();if(j.error)throw new Error(j.error);return j};
+    let j=await get('starttimessheet');
+    const hasToday=j.rows.some(r=>r[0]===iso(new Date()));
+    if(!hasToday&&!ST.pulled){ST.pulled=true;try{j=await get('starttimes')}catch(e){}}   // nothing saved for today yet: pull once from SmartSuite
+    const H=j.head,ix=n=>H.indexOf(n);
+    ST.rows=j.rows.map(r=>({date:r[ix('DATE')],site:stKey(r[ix('SITE #')]),shift:r[ix('SHIFT')],dept:r[ix('DEPARTMENT')],start:r[ix('START TIME')],stat:r[ix('STATUS')]})).filter(r=>r.start);
+    ST.loaded=true;render();
+  }catch(e){/* start times are optional: the board works without them */}
+  finally{ST.busy=false}
+}
+function startChips(site){
+  if(!ST.loaded)return'';
+  const dayAll=ST.rows.filter(r=>r.date===S.day),mine=dayAll.filter(r=>r.site===stKey(site));
+  if(!mine.length)return dayAll.length?'<span class="stt"><i class="no">no start posted</i></span>':'';
+  const by={};mine.forEach(r=>(by[r.start]=by[r.start]||[]).push(r));
+  return '<span class="stt" title="Start time posted for '+esc(S.day)+'">START '+Object.keys(by).sort().map(t=>{const rs=by[t],done=rs.every(r=>r.stat==='Complete'),chg=rs.some(r=>/Changed|Cancel/.test(r.stat));
+    return `<i class="${done?'ok':chg?'chg':''}" title="${esc(rs.map(r=>[r.shift,r.dept,r.stat].filter(Boolean).join(' · ')).join('\n'))}">${t12(t)}</i>`}).join('')+'</span>';
+}
 function boardView(rows){
   const now=rows.filter(inNow),people=new Set(rows.map(p=>p.uid||p.name)),inPpl=new Set(now.map(p=>p.uid||p.name));
   const outPpl=[...people].filter(u=>!inPpl.has(u)).length;
@@ -235,7 +265,7 @@ function boardView(rows){
   const bySite={};rows.forEach(p=>(bySite[p.site]=bySite[p.site]||[]).push(p));
   Object.keys(bySite).sort(siteCmp).forEach(s=>{
     const rs=bySite[s],inS=rs.filter(inNow),ppl=new Set(rs.map(p=>p.uid||p.name));
-    h+=`<div class="site"><h2><span>SITE ${esc(s)}${SITE_NAMES[s]?' · '+esc(SITE_NAMES[s]):''}</span><span class="n" title="Punched in now">${new Set(inS.map(p=>p.uid||p.name)).size} IN</span></h2>
+    h+=`<div class="site"><h2><span>SITE ${esc(s)}${SITE_NAMES[s]?' · '+esc(SITE_NAMES[s]):''}${startChips(s)}</span><span class="n" title="Punched in now">${new Set(inS.map(p=>p.uid||p.name)).size} IN</span></h2>
       <div class="sub"><span>${ppl.size} worked today</span><span>${rs.filter(p=>p.outT).length} punched out</span></div>`;
     const g={};rs.forEach(p=>{const k=S.byLine?p.line:p.dept;(g[k]=g[k]||[]).push(p)});
     Object.keys(g).sort((a,b)=>g[b].filter(inNow).length-g[a].filter(inNow).length||a.localeCompare(b)).forEach(k=>{
@@ -362,9 +392,10 @@ $('q').oninput=()=>{S.q=$('q').value;render()};
 $('byLine').onchange=()=>{S.byLine=$('byLine').checked;LS.set('pb_line',S.byLine);render()};
 ['maxH','dblM','minM'].forEach(id=>$(id).onchange=render);
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{S.tab=t.dataset.t;render()});
-$('btnSync').onclick=()=>load(true);
+$('btnSync').onclick=()=>{load(true);loadST()};
 $('btnCfg').onclick=cfgDialog;
-setInterval(()=>{if($('auto').checked&&!busy&&document.visibilityState==='visible'){if(isToday())load(false);else render()}},5*60000);
+setInterval(()=>{if($('auto').checked&&!busy&&document.visibilityState==='visible'){if(isToday())load(false);else render();loadST()}},5*60000);
+loadST();
 setInterval(()=>{if(S.tab==='board'&&isToday()&&!busy)render()},60000); // keep "hours so far" ticking
 let LIVE=false; // true when this site has the /api/punches function (live straight from uAttend)
 (async()=>{
