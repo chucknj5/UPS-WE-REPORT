@@ -231,7 +231,7 @@ function hrView(rows){
 /* ---------- posted start times (SmartSuite "Daily Start Time Text" via the Sheet) ---------- */
 const ST={rows:[],loaded:false,busy:false,pulled:false};
 const STEMB={url:'https://script.google.com/macros/s/AKfycbyyqUBJIC4iuC7MgxT9mBnMb3o9sAWy24vBNgn2t5UWNc5_Yk_ZHn6cN3Y4CGOS_2DtEw/exec',tok:'ups-K3XJWzFtm6iSQWjP8NhbqZm_'};
-const stKey=n=>String(n||'').replace(/\.0+$/,'');
+const stKey=n=>String(n||'').replace(/\.0+$/,'').replace(/^0+(?=\d)/,'');   // '06.0' / '6.0' / '06' -> '6'
 const t12=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);if(!m)return'';let h=+m[1];const ap=h<12?'a':'p';h=h%12||12;return h+':'+m[2]+ap};
 async function loadST(){
   if(ST.busy)return;ST.busy=true;
