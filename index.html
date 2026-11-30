@@ -192,6 +192,13 @@ body:not(.tab-we) header>:not(h1){display:none!important}
 #viewEOS td.n,#viewEOS th.n{text-align:right}
 #viewEOS .rng button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 #viewEOS td.n{text-align:right}
+#viewEOS .eosub{display:flex;gap:6px;margin-bottom:12px}
+#viewEOS .eosub button{padding:8px 18px;font-weight:800;letter-spacing:.04em;background:#fff;border:1px solid var(--line);color:var(--ink)}
+#viewEOS .eosub button.on{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:inset 0 -3px 0 var(--accent)}
+#viewEOS .qbs{margin-top:22px}#viewEOS .qbh{border-left:5px solid var(--accent);padding:2px 0 2px 12px;margin-bottom:8px}#viewEOS .qbh h2{margin:0;font-size:18px}#viewEOS .qbsub{color:var(--mute);font-size:13px}
+#viewEOS .qbs .card{margin-top:14px}#viewEOS .qbs .grid .card{margin-top:0}#viewEOS .card h3{margin:0 0 4px;font-size:14px}
+#viewEOS .qd.up{color:#2f7d0a}#viewEOS .qd.dn{color:var(--bad)}
+@media print{body.tab-eos.eo-qbr header,body.tab-eos.eo-qbr #mainTabs,body.tab-eos.eo-qbr #eoModes,body.tab-eos.eo-qbr #viewEOS>.card,body.tab-eos.eo-qbr #eoQBR>.card:first-child{display:none!important}}
 #viewSCH .kpis{margin:18px 0 0}
 #viewSCH .kpi .s{font-size:12px;color:var(--mute);margin-top:2px}
 #viewSCH .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:18px;margin:18px 0}
@@ -337,6 +344,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
     <div class="note">Grouping: Started = status STARTED · No Show = No Show I / II / III / DNU / Missing ID · Scheduled = Scheduled to Start · Other = Sent Home, DNR, Bad BG, Already Active. Show rate = Started ÷ (Started + No Show). Only title (site and name), start date, shift, status and type are loaded; SS #, phone and ID files are never read.</div></div>
 </div>
 <div id="viewEOS" style="display:none">
+  <div class="eosub" id="eoModes"><button data-m="weekly" class="on">WEEKLY</button><button data-m="qbr">QBR</button></div>
   <div class="card">
     <h2>EOS Report — Weekly Staffing &amp; PPH</h2>
     <p class="sub">From the SmartSuite EoS table, saved to the <b>EOS</b> tab of the uAttend Google Sheet. Opens with what's saved in the Sheet; <b>Sync</b> pulls the last 6 months from SmartSuite. Weeks end Saturday.</p>
@@ -346,6 +354,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
       <button id="eoCsv" class="sec">Export CSV</button>
       <span id="eoStatus" style="font-size:13px;color:var(--mute)"></span>
     </div>
+    <div id="eoFilt">
     <div class="nhf">
       <label>Site <select id="eoSite"></select></label>
       <label>Department <select id="eoLine"></select></label>
@@ -354,7 +363,9 @@ body.embed header,body.embed #mainTabs{display:none!important}
       <label>Split by <select id="eoSplit"><option value="line">Department</option><option value="shift">Shift</option><option value="ls">Department + Shift</option><option value="site">Site</option></select></label>
       <span class="rng" id="eoRng"><button data-w="4">4 wks</button> <button data-w="8">8 wks</button> <button data-w="13" class="on">13 wks</button> <button data-w="26">26 wks</button> <button data-w="0">All loaded</button></span>
     </div>
+    </div>
   </div>
+  <div id="eoWeekly">
   <div class="card" style="margin-top:18px"><h2 id="eoWkH">Week by Day</h2>
     <div class="nhf" style="margin:6px 0 4px"><button class="sec" id="eoWkPrev">◀ Prev week</button><label>Week ending (Sat) <input type="date" id="eoWkWe"></label><button class="sec" id="eoWkNext">Next week ▶</button><span id="eoWkSum" style="font-size:13px;color:var(--mute)"></span></div>
     <div class="grid" style="margin:8px 0 0">
@@ -370,6 +381,21 @@ body.embed header,body.embed #mainTabs{display:none!important}
   <div id="eoGroups"></div>
   <div class="card" style="margin-top:18px"><h2>Weekly Detail</h2><p class="sub" id="eoDetSub"></p><div class="scroll" style="max-height:520px"><table id="eoTDet"></table></div>
     <div class="note">Fill % only counts reports that have both a requested and an actual number; PPH only counts reports with both volume and hours (blanks and zeros are left out so they don't drag the averages down).</div></div>
+</div>
+  <div id="eoQBR" style="display:none">
+    <div class="card" style="margin-top:18px">
+      <h2>QBR — Quarterly Business Review by Site</h2>
+      <p class="sub">Every site's EoS results for the quarter: staffing fill, PPH vs plan, volume and hours, by month, by week and by department, compared with the quarter before. <b>Export HTML</b> saves a stand-alone page you can send to the customer. Quarters older than 6 months need <b>Pull ALL history</b> first.</p>
+      <div class="nhf">
+        <label>Quarter <select id="qbQ"></select></label>
+        <label>Site <select id="qbSite"></select></label>
+        <label>Customer <input id="qbCust" value="UPS" style="padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:13px;width:140px"></label>
+        <label>Prepared by <input id="qbBy" value="Lyneer Staffing Solutions" style="padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:13px;width:200px"></label>
+      </div>
+      <div class="editbar"><button id="qbExport">⬇ Export HTML for customer</button><button id="qbPrint" class="sec">Print / Save PDF</button><span id="qbNote" style="font-size:12px;color:var(--mute)"></span></div>
+    </div>
+    <div id="qbBody"></div>
+  </div>
 </div>
 <div id="viewSCH" style="display:none">
   <div class="card">
@@ -1832,7 +1858,7 @@ async function load(action,months){
     const j=await call(action,months);
     E.rows=parse(j);E.loaded=true;E.pulled=j.pulled||'';E.since=j.since||'';
     say(`✓ ${E.rows.length.toLocaleString()} reports ${E.since?'since '+E.since:'(all history)'}${E.pulled?' · last SmartSuite pull '+esc(String(E.pulled).split(' · ')[0]):''}${action==='eos'?' · saved to Google Sheets (EOS tab)':''}`);
-    fill();render();
+    fill();if(E.mode==='qbr')renderQBR();else render();
     if(action==='eossheet'&&!E.rows.length)say('No EOS rows saved in Google Sheets yet — click ⟳ Sync from SmartSuite.');
   }catch(e){say('<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>')}
   finally{clearInterval(tick);E.busy=false;['eoSync','eoAll'].forEach(i=>$(i).disabled=false)}
@@ -1914,6 +1940,107 @@ function renderDays(){
   chart($('eoDayP'),days.map((d,i)=>{const v=A[i].pph&&A[i].plan?pct(A[i].pph,A[i].plan):null;return {label:DOW[i]+' '+mdOf(d),sub:v==null?'':v+'%',badSub:v!=null&&v<100,tip:DOW[i]+' '+d,extra:`vs plan: ${v==null?'—':v+'%'} · Volume ${Math.round(A[i].vol).toLocaleString()} · Hours ${Math.round(A[i].hrs).toLocaleString()}`}}),sP,{h:230,minSlot:60,aria:'PPH by day'});
   legend($('eoLegDS'),sS);legend($('eoLegDP'),sP);
 }
+/*QBR*/
+/* ---------- QBR (quarterly business review by site) ---------- */
+const QB={q:'',site:''};
+const qOf=iso=>iso.slice(0,4)+'-Q'+(Math.floor((+iso.slice(5,7)-1)/3)+1);
+const qRange=q=>{const y=+q.slice(0,4),n=+q.slice(-1),m0=(n-1)*3;const s=new Date(Date.UTC(y,m0,1)),e=new Date(Date.UTC(y,m0+3,0));return [s.toISOString().slice(0,10),e.toISOString().slice(0,10)]};
+const qPrev=q=>{let y=+q.slice(0,4),n=+q.slice(-1)-1;if(!n){n=4;y--}return y+'-Q'+n};
+const qLabel=q=>'Q'+q.slice(-1)+' '+q.slice(0,4);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtD=iso=>MON[+iso.slice(5,7)-1]+' '+(+iso.slice(8,10))+', '+iso.slice(0,4);
+const delta=(a,b,suf,dec)=>{if(a==null||b==null)return'';const d=a-b,s=(d>0?'+':'')+(dec?d.toFixed(dec):Math.round(d).toLocaleString())+(suf||'');return `<span class="qd ${d>=0?'up':'dn'}">${s} vs prior qtr</span>`};
+function qbFill(){
+  const qs=[...new Set(E.rows.filter(r=>r.date<=today()).map(r=>qOf(r.date)))].sort().reverse();
+  if(!QB.q||!qs.includes(QB.q))QB.q=qs[0]||qOf(today());
+  $('qbQ').innerHTML=qs.map(q=>`<option value="${q}" ${q===QB.q?'selected':''}>${qLabel(q)}</option>`).join('');
+  const[s,e]=qRange(QB.q);
+  const sites=[...new Set(E.rows.filter(r=>r.date>=s&&r.date<=e).map(r=>r.site))].sort((a,b)=>siteNum(a)-siteNum(b)||a.localeCompare(b));
+  if(QB.site&&!sites.includes(QB.site))QB.site='';
+  $('qbSite').innerHTML='<option value="">All sites (one section each)</option>'+sites.map(x=>`<option value="${esc(x)}" ${x===QB.site?'selected':''}>${esc(x)}</option>`).join('');
+  return sites;
+}
+function qbSection(site,rows,prevRows,s,e,forExport){
+  const a=agg(rows),p=agg(prevRows),vs=a.pph&&a.plan?pct(a.pph,a.plan):null;
+  const K=[['Fill rate',a.fill==null?'—':a.fill+'%',delta(a.fill,p.fill,' pts',1)],['Requested / day',r1(a.avgReq),delta(a.avgReq,p.avgReq,'',1)],['Actual / day',r1(a.avgAct),delta(a.avgAct,p.avgAct,'',1)],
+    ['Actual PPH',r1(a.pph),delta(a.pph,p.pph,'',1)],['Plan PPH',r1(a.plan),vs==null?'':'actual '+vs+'% of plan'],['Volume',Math.round(a.vol).toLocaleString(),delta(a.vol,p.vol)],['Actual hours',Math.round(a.hrs).toLocaleString(),delta(a.hrs,p.hrs)],['Report days',a.days,a.nh?a.nh+' new hires reported':'']];
+  let h=`<section class="qbs"><div class="qbh"><h2>${esc(site)}</h2><div class="qbsub">${qLabel(QB.q)} · ${fmtD(s)} – ${fmtD(e)}</div></div>`;
+  if(!rows.length)return h+'<div class="nhempty">No EoS reports for this site in the quarter.</div></section>';
+  h+='<div class="kpis">'+K.map(x=>`<div class="kpi"><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="s">${x[2]||''}</div></div>`).join('')+'</div>';
+  // charts by week
+  const weeks=[];for(let w=weekEnd(s);w<=weekEnd(e);w=addDays(w,7))weeks.push(w);
+  const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-9999px;top:0;width:'+(forExport?520:Math.max(460,($('qbBody').clientWidth-60)/2))+'px';document.body.appendChild(tmp);
+  const cS=document.createElement('div'),cP=document.createElement('div');tmp.appendChild(cS);tmp.appendChild(cP);
+  const pr=drawPair(cS,cP,rows,weeks,true);
+  const svgS=cS.innerHTML,svgP=cP.innerHTML;tmp.remove();
+  const leg=ss=>'<div class="legend">'+ss.map(x=>`<span><i style="background:${x.color}"></i>${x.name}</span>`).join('')+'</div>';
+  h+=`<div class="grid"><div class="card"><h3>Staffing by week</h3><p class="sub">Average per report day, requested vs actual. % = fill rate.</p>${leg(pr.sS)}<div class="chwrap">${svgS}</div></div>
+    <div class="card"><h3>PPH by week</h3><p class="sub">Actual PPH vs plan PPH. % = actual vs plan.</p>${leg(pr.sP)}<div class="chwrap">${svgP}</div></div></div>`;
+  // by month
+  const months=[0,1,2].map(i=>{const d=new Date(s+'T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+i);return d.toISOString().slice(0,7)});
+  const row=(label,g)=>{const v=g.pph&&g.plan?pct(g.pph,g.plan):null;return `<tr><td><b>${label}</b></td><td class="n">${g.days}</td><td class="n">${r1(g.avgReq)}</td><td class="n">${r1(g.avgAct)}</td><td class="n ${g.fill!=null&&g.fill<90?'rate-lo':''}">${g.fill==null?'—':g.fill+'%'}</td><td class="n">${Math.round(g.vol).toLocaleString()}</td><td class="n">${Math.round(g.hrs).toLocaleString()}</td><td class="n">${r1(g.pph)}</td><td class="n">${r1(g.plan)}</td><td class="n ${v!=null&&v<100?'rate-lo':''}">${v==null?'—':v+'%'}</td></tr>`};
+  const TH='<tr><th></th><th class="n">Report days</th><th class="n">Req / day</th><th class="n">Actual / day</th><th class="n">Fill</th><th class="n">Volume</th><th class="n">Actual hrs</th><th class="n">PPH</th><th class="n">Plan PPH</th><th class="n">vs Plan</th></tr>';
+  h+=`<div class="card"><h3>By month</h3><div class="scroll"><table>${TH.replace('<th></th>','<th>Month</th>')}${months.map(m=>row(MON[+m.slice(5)-1]+' '+m.slice(0,4),agg(rows.filter(r=>r.date.slice(0,7)===m)))).join('')}${row('Quarter total',a)}${prevRows.length?row('Prior quarter ('+qLabel(qPrev(QB.q))+')',p):''}</table></div></div>`;
+  // by department + shift
+  const G={};rows.forEach(r=>{const k=r.line+' · '+(r.shift||'—');(G[k]=G[k]||[]).push(r)});
+  const keys=Object.keys(G).sort((x,y)=>{const[a1,b1]=x.split(' · '),[a2,b2]=y.split(' · ');return lineSort(a1,a2)||shiftSort(b1==='—'?'':b1,b2==='—'?'':b2)});
+  h+=`<div class="card"><h3>By department &amp; shift</h3><div class="scroll"><table>${TH.replace('<th></th>','<th>Department · Shift</th>')}${keys.map(k=>row(esc(k),agg(G[k]))).join('')}</table></div></div>`;
+  return h+'</section>';
+}
+function renderQBR(){
+  if(!E.loaded){$('qbBody').innerHTML='<div class="nhempty">Loading…</div>';return}
+  const sites=qbFill(),[s,e]=qRange(QB.q),[ps,pe]=qRange(qPrev(QB.q));
+  const inQ=E.rows.filter(r=>r.date>=s&&r.date<=e&&r.date<=today()),inP=E.rows.filter(r=>r.date>=ps&&r.date<=pe);
+  const loadedFrom=E.rows.reduce((m,r)=>r.date<m?r.date:m,'9999');
+  $('qbNote').textContent=(s<loadedFrom?`⚠ Data loaded only from ${loadedFrom} — click Pull ALL history for the full quarter. `:'')+(ps<loadedFrom?'Prior-quarter comparison may be partial.':'');
+  const list=QB.site?[QB.site]:sites;
+  let h='';
+  if(!QB.site&&sites.length>1){
+    const rowS=x=>{const g=agg(inQ.filter(r=>r.site===x)),v=g.pph&&g.plan?pct(g.pph,g.plan):null;return `<tr><td><b>${esc(x)}</b></td><td class="n">${g.days}</td><td class="n">${r1(g.avgAct)}</td><td class="n ${g.fill!=null&&g.fill<90?'rate-lo':''}">${g.fill==null?'—':g.fill+'%'}</td><td class="n">${Math.round(g.vol).toLocaleString()}</td><td class="n">${Math.round(g.hrs).toLocaleString()}</td><td class="n">${r1(g.pph)}</td><td class="n">${r1(g.plan)}</td><td class="n ${v!=null&&v<100?'rate-lo':''}">${v==null?'—':v+'%'}</td></tr>`};
+    const t=agg(inQ),tv=t.pph&&t.plan?pct(t.pph,t.plan):null;
+    h+=`<div class="card" style="margin-top:18px"><h3>All sites — ${qLabel(QB.q)}</h3><div class="scroll"><table><tr><th>Site</th><th class="n">Report days</th><th class="n">Actual / day</th><th class="n">Fill</th><th class="n">Volume</th><th class="n">Actual hrs</th><th class="n">PPH</th><th class="n">Plan PPH</th><th class="n">vs Plan</th></tr>${sites.map(rowS).join('')}<tr style="background:var(--soft)"><td><b>ALL SITES</b></td><td class="n">${t.days}</td><td class="n">${r1(t.avgAct)}</td><td class="n">${t.fill==null?'—':t.fill+'%'}</td><td class="n">${Math.round(t.vol).toLocaleString()}</td><td class="n">${Math.round(t.hrs).toLocaleString()}</td><td class="n">${r1(t.pph)}</td><td class="n">${r1(t.plan)}</td><td class="n">${tv==null?'—':tv+'%'}</td></tr></table></div></div>`;
+  }
+  h+=list.map(x=>qbSection(x,inQ.filter(r=>r.site===x),inP.filter(r=>r.site===x),s,e,false)).join('');
+  $('qbBody').innerHTML=h||'<div class="nhempty">No EoS reports in this quarter.</div>';
+}
+function qbExport(){
+  if(!E.loaded)return;
+  const[s,e]=qRange(QB.q),[ps,pe]=qRange(qPrev(QB.q));
+  const inQ=E.rows.filter(r=>r.date>=s&&r.date<=e&&r.date<=today()),inP=E.rows.filter(r=>r.date>=ps&&r.date<=pe);
+  const sites=QB.site?[QB.site]:[...new Set(inQ.map(r=>r.site))].sort((a,b)=>siteNum(a)-siteNum(b)||a.localeCompare(b));
+  const cust=$('qbCust').value.trim(),by=$('qbBy').value.trim();
+  const body=$('qbBody').cloneNode(true);
+  // rebuild sections with export-width charts
+  let secs=sites.map(x=>qbSection(x,inQ.filter(r=>r.site===x),inP.filter(r=>r.site===x),s,e,true)).join('');
+  const overview=(!QB.site&&sites.length>1)?($('qbBody').querySelector('.card')||{outerHTML:''}).outerHTML:'';
+  const title=`${cust?cust+' ':''}Quarterly Business Review — ${QB.site||'All Sites'} — ${qLabel(QB.q)}`;
+  const css=`:root{--ink:#1d2025;--mute:#6b7280;--line:#e3e5ea;--soft:#f4f5f7;--bad:#d64545;--brand:#2b2f36;--accent:#84d61b}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--soft)}
+header{background:var(--brand);color:#fff;padding:22px 32px;border-bottom:5px solid var(--accent)}header h1{margin:0;font-size:22px}header .m{color:#d6dae0;font-size:13px;margin-top:4px}
+main{max-width:1180px;margin:0 auto;padding:20px 24px 40px}.qbs{margin-top:26px;page-break-before:auto}.qbh{border-left:5px solid var(--accent);padding:2px 0 2px 12px;margin-bottom:10px}.qbh h2{margin:0;font-size:19px}.qbsub{color:var(--mute);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}.kpi .l{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}.kpi .v{font-size:24px;font-weight:800;margin-top:2px}.kpi .s{font-size:11.5px;color:var(--mute);margin-top:2px}
+.qd.up{color:#2f7d0a}.qd.dn{color:var(--bad)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(480px,1fr));gap:14px;margin:14px 0}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:14px}.grid .card{margin-top:0}.card h3{margin:0 0 4px;font-size:15px}p.sub{margin:0 0 8px;font-size:12px;color:var(--mute)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-bottom:6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}.chwrap,.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}th{background:var(--brand);color:#fff;text-align:left;padding:7px 9px;font-size:12px}td{padding:6px 9px;border-bottom:1px solid var(--line)}.n{text-align:right}.rate-lo{color:var(--bad);font-weight:700}.nhempty{padding:20px;color:var(--mute)}
+footer{color:var(--mute);font-size:11.5px;text-align:center;padding:16px}@media print{body{background:#fff}.qbs{page-break-before:always}.qbs:first-of-type{page-break-before:auto}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
+  const html=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${css}</style></head><body>
+<header><h1>${esc(title)}</h1><div class="m">${fmtD(s)} – ${fmtD(e)}${by?' · Prepared by '+esc(by):''} · Generated ${fmtD(today())}</div></header>
+<main>${overview}${secs}
+<p class="sub" style="margin-top:22px">Fill rate counts only reports with both a requested and an actual headcount. PPH = volume ÷ actual hours; plan PPH = planned volume ÷ planned hours from the same reports. Weeks end Saturday.</p></main>
+<footer>${by?esc(by)+' · ':''}${esc(title)}</footer></body></html>`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  a.download=`QBR_${(QB.site||'All_Sites').replace(/[^A-Za-z0-9.]+/g,'_')}_${QB.q}.html`;a.click();
+}
+$('qbQ').onchange=e=>{QB.q=e.target.value;renderQBR()};
+$('qbSite').onchange=e=>{QB.site=e.target.value;renderQBR()};
+$('qbExport').onclick=qbExport;
+$('qbPrint').onclick=()=>window.print();
+function eoMode(m){E.mode=m;document.querySelectorAll('#eoModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('eoWeekly').style.display=m==='qbr'?'none':'';$('eoQBR').style.display=m==='qbr'?'':'none';$('eoFilt').style.display=m==='qbr'?'none':'';
+  document.body.classList.toggle('eo-qbr',m==='qbr');if(m==='qbr')renderQBR();else render()}
+$('eoModes').onclick=e=>{const m=e.target.dataset&&e.target.dataset.m;if(m)eoMode(m)};
+
 $('eoWkPrev').onclick=()=>{E.wk=addDays(E.wk||weekEnd(today()),-7);renderDays()};
 $('eoWkNext').onclick=()=>{E.wk=addDays(E.wk||weekEnd(today()),7);renderDays()};
 $('eoWkWe').onchange=e=>{E.wk=e.target.value?weekEnd(e.target.value):'';renderDays()};
@@ -1950,7 +2077,7 @@ $('eoCsv').onclick=()=>{if(!E.csv)return;const t=E.csv.map(r=>r.map(v=>'"'+Strin
 function markRng(){document.querySelectorAll('#eoRng button').forEach(b=>b.classList.toggle('on',+b.dataset.w===E.weeks))}
 $('eoRng').onclick=e=>{const w=e.target.dataset&&e.target.dataset.w;if(w==null)return;E.weeks=+w;markRng();render()};
 let resizeT;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{if(document.body.classList.contains('tab-eos'))render()},200)});
-window.EOSTAB={show:()=>{if(!E.loaded&&!E.busy)load('eossheet',6);else render()}};
+window.EOSTAB={show:()=>{if(!E.loaded&&!E.busy)load('eossheet',6);else if(E.mode==='qbr')renderQBR();else render()}};
 })();
 
 /* ===================== SCHEDULE TAB ===================== */
