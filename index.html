@@ -1961,14 +1961,14 @@ function qbFill(){
   return sites;
 }
 function qbSection(site,rows,prevRows,s,e,forExport){
-  const a=agg(rows),p=agg(prevRows),vs=a.pph&&a.plan?pct(a.pph,a.plan):null;
+  const a=agg(rows),p=agg(prevRows),vs=a.pph&&a.plan?pct(a.pph,a.plan):null,qtd=e>today();
   const K=[['Fill rate',a.fill==null?'—':a.fill+'%',delta(a.fill,p.fill,' pts',1)],['Requested / day',r1(a.avgReq),delta(a.avgReq,p.avgReq,'',1)],['Actual / day',r1(a.avgAct),delta(a.avgAct,p.avgAct,'',1)],
-    ['Actual PPH',r1(a.pph),delta(a.pph,p.pph,'',1)],['Plan PPH',r1(a.plan),vs==null?'':'actual '+vs+'% of plan'],['Volume',Math.round(a.vol).toLocaleString(),delta(a.vol,p.vol)],['Actual hours',Math.round(a.hrs).toLocaleString(),delta(a.hrs,p.hrs)],['Report days',a.days,a.nh?a.nh+' new hires reported':'']];
-  let h=`<section class="qbs"><div class="qbh"><h2>${esc(site)}</h2><div class="qbsub">${qLabel(QB.q)} · ${fmtD(s)} – ${fmtD(e)}</div></div>`;
+    ['Actual PPH',r1(a.pph),delta(a.pph,p.pph,'',1)],['Plan PPH',r1(a.plan),vs==null?'':'actual '+vs+'% of plan'],['Volume',Math.round(a.vol).toLocaleString(),qtd?'quarter to date':delta(a.vol,p.vol)],['Actual hours',Math.round(a.hrs).toLocaleString(),qtd?'quarter to date':delta(a.hrs,p.hrs)],['Report days',a.days,a.nh?a.nh+' new hires reported':'']];
+  let h=`<section class="qbs"><div class="qbh"><h2>${esc(site)}</h2><div class="qbsub">${qLabel(QB.q)} · ${fmtD(s)} – ${fmtD(qtd?today():e)}${qtd?' (quarter to date)':''}</div></div>`;
   if(!rows.length)return h+'<div class="nhempty">No EoS reports for this site in the quarter.</div></section>';
   h+='<div class="kpis">'+K.map(x=>`<div class="kpi"><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="s">${x[2]||''}</div></div>`).join('')+'</div>';
   // charts by week
-  const weeks=[];for(let w=weekEnd(s);w<=weekEnd(e);w=addDays(w,7))weeks.push(w);
+  const weeks=[],wLast=weekEnd(e<today()?e:today());for(let w=weekEnd(s);w<=wLast;w=addDays(w,7))weeks.push(w);
   const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-9999px;top:0;width:'+(forExport?520:Math.max(460,($('qbBody').clientWidth-60)/2))+'px';document.body.appendChild(tmp);
   const cS=document.createElement('div'),cP=document.createElement('div');tmp.appendChild(cS);tmp.appendChild(cP);
   const pr=drawPair(cS,cP,rows,weeks,true);
@@ -2025,7 +2025,7 @@ main{max-width:1180px;margin:0 auto;padding:20px 24px 40px}.qbs{margin-top:26px;
 table{border-collapse:collapse;width:100%;font-size:13px}th{background:var(--brand);color:#fff;text-align:left;padding:7px 9px;font-size:12px}td{padding:6px 9px;border-bottom:1px solid var(--line)}.n{text-align:right}.rate-lo{color:var(--bad);font-weight:700}.nhempty{padding:20px;color:var(--mute)}
 footer{color:var(--mute);font-size:11.5px;text-align:center;padding:16px}@media print{body{background:#fff}.qbs{page-break-before:always}.qbs:first-of-type{page-break-before:auto}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
   const html=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${css}</style></head><body>
-<header><h1>${esc(title)}</h1><div class="m">${fmtD(s)} – ${fmtD(e)}${by?' · Prepared by '+esc(by):''} · Generated ${fmtD(today())}</div></header>
+<header><h1>${esc(title)}</h1><div class="m">${fmtD(s)} – ${fmtD(e>today()?today():e)}${e>today()?' (quarter to date)':''}${by?' · Prepared by '+esc(by):''} · Generated ${fmtD(today())}</div></header>
 <main>${overview}${secs}
 <p class="sub" style="margin-top:22px">Fill rate counts only reports with both a requested and an actual headcount. PPH = volume ÷ actual hours; plan PPH = planned volume ÷ planned hours from the same reports. Weeks end Saturday.</p></main>
 <footer>${by?esc(by)+' · ':''}${esc(title)}</footer></body></html>`;
