@@ -314,7 +314,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
       <label>Shift <select id="nhShift"></select></label>
       <label>From <input type="date" id="nhFrom"></label>
       <label>To <input type="date" id="nhTo"></label>
-      <span class="rng" id="nhRng"><button data-w="2">2 wks</button> <button data-w="4">4 wks</button> <button data-w="8">8 wks</button> <button data-w="13">13 wks</button> <button data-w="0">All</button></span>
+      <span class="rng" id="nhRng"><button data-w="week">This week</button> <button data-w="2">2 wks</button> <button data-w="4">4 wks</button> <button data-w="8">8 wks</button> <button data-w="13">13 wks</button> <button data-w="0">All</button></span>
     </div>
     <div id="nhBanner"></div>
     <div id="nhConn" class="setup" style="display:none;margin-top:14px">
@@ -1588,8 +1588,8 @@ function nhMapsFrom(structure){
 function nhSet(rows,sample){
   NH.rows=rows.filter(r=>r.date);NH.sample=!!sample;
   NH.site='';NH.shift='';
-  const t=isoToday(); let from=addDays(t,-55);
-  if(!NH.rows.some(r=>r.date>=from&&r.date<=t)){from='';NH.to=''}else NH.to=t;
+  const t=isoToday(),we=weekEnd(t); let from=addDays(we,-6);   // opens on this whole week (Sun-Sat) so upcoming scheduled starts show
+  if(!NH.rows.some(r=>r.date>=from&&r.date<=we)){from=addDays(t,-55);if(!NH.rows.some(r=>r.date>=from&&r.date<=t)){from='';NH.to=''}else NH.to=t}else NH.to=we;
   NH.from=from;
   nhFill();nhRender();
 }
@@ -1740,8 +1740,9 @@ function nhRender(){
   Object.keys(rqD).forEach(d=>rqD[d]=Math.round(rqD[d]));
   // by day
   let dmin=NH.from||(rows[0]&&rows.reduce((a,r)=>r.date<a?r.date:a,rows[0].date)),dmax=NH.to||(rows[0]&&rows.reduce((a,r)=>r.date>a?r.date:a,rows[0].date));
+  if(dmax)dmax=weekEnd(dmax);   // always show the whole week (Sun-Sat) so upcoming scheduled starts are visible
   let days=[],cap=62,note='';
-  if(rows.length){for(let d=dmin;d<=dmax;d=addDays(d,1))days.push(d)}
+  if(dmin&&dmax){for(let d=dmin;d<=dmax;d=addDays(d,1))days.push(d)}
   if(days.length>cap){days=days.slice(-cap);note=` Showing the last ${cap} days of the range.`}
   const byD={};rows.forEach(r=>{(byD[r.date]=byD[r.date]||cnt([]))[r.group]++});
   const gd=d=>byD[d]||cnt([]);
@@ -1751,7 +1752,7 @@ function nhRender(){
   nhLegend($('nhLegD'),dS);$('nhDaySub').textContent='Requested vs scheduled to start vs started vs no show for each start date. Requests are entered per week, so each one is split evenly across its "What Days". Scheduled to start = everyone with that start date (any status).'+note;
   // by week
   const byW={};rows.forEach(r=>{(byW[r.week]=byW[r.week]||cnt([]))[r.group]++});
-  let weeks=[];if(rows.length){const w0=weekEnd(dmin),w1=weekEnd(dmax);for(let w=w0;w<=w1;w=addDays(w,7))weeks.push(w)}
+  let weeks=[];if(dmin&&dmax){const w0=weekEnd(dmin),w1=weekEnd(dmax);for(let w=w0;w<=w1;w=addDays(w,7))weeks.push(w)}
   const gw=w=>byW[w]||cnt([]);
   const rqW={};nhReqRows().forEach(r=>{rqW[r.week]=(rqW[r.week]||0)+r.total});
   const wS=mkSeries(weeks.map(w=>rqW[w]||0),weeks.map(w=>tot(gw(w))),weeks.map(w=>gw(w).Started),weeks.map(w=>gw(w)['No Show']));
@@ -1771,11 +1772,12 @@ function nhRender(){
 }
 
 
+NH.to=weekEnd(isoToday());NH.from=addDays(NH.to,-6);   // opens on this week (Sun-Sat)
 $('nhSite').onchange=e=>{NH.site=e.target.value;nhRender()};
 $('nhShift').onchange=e=>{NH.shift=e.target.value;nhRender()};
 $('nhFrom').onchange=e=>{NH.from=e.target.value;nhRender()};
 $('nhTo').onchange=e=>{NH.to=e.target.value;nhRender()};
-$('nhRng').onclick=e=>{const w=e.target.dataset&&e.target.dataset.w;if(w==null)return;const t=isoToday();NH.from=+w?addDays(t,-(+w*7-1)):'';NH.to=+w?t:'';$('nhFrom').value=NH.from;$('nhTo').value=NH.to;nhRender()};
+$('nhRng').onclick=e=>{const w=e.target.dataset&&e.target.dataset.w;if(w==null)return;const t=isoToday(),we=weekEnd(t);if(w==='week'){NH.from=addDays(we,-6);NH.to=we}else{NH.from=+w?addDays(we,-(+w*7-1)):'';NH.to=+w?we:''}$('nhFrom').value=NH.from;$('nhTo').value=NH.to;nhRender()};
 $('nhSync').onclick=()=>nhSync(false);
 $('nhAll').onclick=()=>nhSync(true);
 $('nhSample').onclick=()=>{nhSet(nhSampleData(),true);nhStatusMsg('Sample data loaded')};
