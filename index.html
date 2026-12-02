@@ -310,7 +310,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
     <h2>New Hires — Started vs No Show</h2>
     <p class="sub">Pulled from the SmartSuite New Hires table. Day and week charts, filtered by site and shift. Starts empty: click Sync, or drop a SmartSuite CSV / JSON export on this tab.</p>
     <div class="editbar">
-      <button id="nhSync">⟳ Sync from SmartSuite (last 6 months)</button>
+      <button id="nhSync">⟳ Sync from SmartSuite (last 1 month)</button>
       <button id="nhAll" class="sec" title="Pulls every New Hire record ever entered — slower">Pull ALL history</button>
       <button id="nhGear" class="sec">⚙ Connection</button>
       <button id="nhSample" class="sec">Load sample data</button>
@@ -1654,8 +1654,8 @@ async function nhLoadFile(f){
 }
 
 async function nhSync(all){
-  all=all===true;const months=all?'all':'6';
-  const btn=$('nhSync');btn.disabled=true;$('nhAll').disabled=true;btn.textContent='Syncing'+(all?' ALL history':' last 6 months')+'…';
+  all=all===true;const months=all?'all':'1';
+  const btn=$('nhSync');btn.disabled=true;$('nhAll').disabled=true;btn.textContent='Syncing'+(all?' ALL history':' last 1 month')+'…';
   const su=store.get('nhUrl'),stok=store.get('nhTok')||'';
   let got=null;const errs=[];
   if(!su)errs.push('Set the Apps Script URL under ⚙ Connection');
@@ -1666,8 +1666,8 @@ async function nhSync(all){
     if(got){try{const j2=await call('requests');NH.req=(j2.items||[]).map(nhReqNorm);NH.reqMsg=''}
       catch(e){NH.req=[];NH.reqMsg='Requests: '+(e instanceof TypeError?'could not reach the web app':e.message)}}
   }
-  btn.disabled=false;$('nhAll').disabled=false;btn.textContent='⟳ Sync from SmartSuite (last 6 months)';
-  if(got){nhSet(got.items.map(x=>nhNorm(x,got.maps)),false);nhStatusMsg(`Synced ${new Date().toLocaleTimeString()} · ${all?'ALL history':'last 6 months'} · ${NH.rows.length} records · ${NH.req.length} requests`)}
+  btn.disabled=false;$('nhAll').disabled=false;btn.textContent='⟳ Sync from SmartSuite (last 1 month)';
+  if(got){nhSet(got.items.map(x=>nhNorm(x,got.maps)),false);nhStatusMsg(`Synced ${new Date().toLocaleTimeString()} · ${all?'ALL history':'last 1 month'} · ${NH.rows.length} records · ${NH.req.length} requests`)}
   else{nhStatusMsg(errs.join(' | '));$('nhConn').style.display=''}
 }
 /* sample data (clearly flagged) */
