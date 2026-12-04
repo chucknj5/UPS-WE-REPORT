@@ -192,6 +192,13 @@ body:not(.tab-we) header>:not(h1){display:none!important}
 #viewEOS td.n,#viewEOS th.n{text-align:right}
 #viewEOS .rng button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 #viewEOS td.n{text-align:right}
+#viewSCH .scedbtn{padding:3px 8px;font-size:11px}#viewSCH .scsave{background:var(--accent);border:0;color:#1a1a1a;font-weight:800}#viewSCH .scsave:disabled{opacity:.5}
+#viewSCH #scNhBody select{padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-size:12px;background:#fff;max-width:150px}
+#viewSCH .tag{font-size:10px;background:#ff7a00;color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px;font-weight:700}
+.scoverlay{position:fixed;inset:0;background:rgba(20,22,26,.45);z-index:50;align-items:center;justify-content:center}
+.scmodal{background:#fff;border-radius:12px;padding:20px 22px;width:min(560px,94vw);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.scgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.scgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}
+.scgrid select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px}
 #viewNH tr.nhdirty td{background:#fff3e6}#viewNH select.nhst{padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-size:12px;background:#fff}
 #viewNH #nhSave{background:var(--accent);border:0;color:#1a1a1a;font-weight:700}#viewNH #nhSave:disabled{opacity:.5}
 #viewEOS .eosub{display:flex;gap:6px;margin-bottom:12px}
@@ -480,6 +487,12 @@ body.embed header,body.embed #mainTabs{display:none!important}
   <div class="kpis" id="scKpis" style="margin-top:18px"></div>
   <div class="card" style="margin-top:18px"><h2>Scheduled by Day &amp; Shift</h2><p class="sub">Click a day to see who's scheduled and who's off. Small number under each count = off.</p><div class="scroll"><table id="scGrid"></table></div>
     <div class="legend" id="scLeg" style="margin-top:12px"></div><div class="chwrap" id="scChart"></div></div>
+  <div class="card" style="margin-top:18px"><h2 id="scNhH">New hires starting this day</h2>
+    <p class="sub">New hires from SmartSuite whose start date is the selected day. Set their site, shift, department, position, role and days off, tick the ones you want, then <b>Push</b> — they are added to the SmartSuite Schedule table (or updated if they're already on it). Needs the W.E. Report password.</p>
+    <div class="editbar"><button id="scNhPush" class="scsave" disabled>Push to SmartSuite Schedule</button><button id="scNhReload" class="sec">↻ Reload new hires</button><span id="scNhMsg" style="font-size:12px"></span></div>
+    <div id="scNhPw" class="banner" style="display:none;margin-top:8px">🔒 Saving needs the W.E. Report password. <input type="password" class="scpwin" placeholder="Password" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px;width:150px"> <button class="sec scpwgo">Unlock &amp; push</button> <span class="scpwerr" style="color:var(--bad)"></span></div>
+    <div id="scNhBody"><div class="nhempty">Pick a day above.</div></div></div>
+  <div id="scEdit" class="scoverlay" style="display:none"></div>
   <div class="grid">
     <div class="card"><h2 id="scInH">Scheduled</h2><div class="scroll" style="max-height:620px"><table id="scIn"></table></div></div>
     <div class="card"><h2 id="scOffH">Off</h2><div class="scroll" style="max-height:620px"><table id="scOff"></table></div></div>
@@ -2274,7 +2287,7 @@ const shiftOf=s=>{s=String(s||'').trim();if(!s)return'(no shift)';const u=s.toUp
 function parse(d){
   const H=d.head||[],ix=n=>H.indexOf(n);
   return (d.rows||[]).map(r=>{const off=String(r[ix('DAYS OFF')]||'');
-    return {id:r[ix('RECORD ID')],name:String(r[ix('NAME')]||'').trim()||'(no name)',site:r[ix('SITE')]||'Unassigned',shift:shiftOf(r[ix('SHIFT')]),dept:r[ix('DEPARTMENT')]||'(none)',
+    return {id:r[ix('RECORD ID')],name:String(r[ix('NAME')]||'').trim()||'(no name)',site:r[ix('SITE')]||'Unassigned',shift:shiftOf(r[ix('SHIFT')]),shiftRaw:String(r[ix('SHIFT')]||''),dept:r[ix('DEPARTMENT')]||'(none)',
       pos:r[ix('POSITION')]||'(none)',role:r[ix('ROLE')]||'(none)',offTxt:off,off:new Set(off.split(/\s*,\s*/).filter(x=>DAYS.includes(x))),w2:r[ix('WORKED LAST 2 WKS')]==='Yes'}});
 }
 function say(t){$('scStatus').innerHTML=t}
@@ -2329,10 +2342,12 @@ function render(){
   const dn=DAYS[C.day],srt=(a,b)=>SHIFTS.indexOf(a.shift)-SHIFTS.indexOf(b.shift)||siteNum(a.site)-siteNum(b.site)||a.dept.localeCompare(b.dept)||a.name.localeCompare(b.name);
   const on=rows.filter(r=>!r.off.has(dn)).sort(srt),off=rows.filter(r=>r.off.has(dn)).sort(srt);
   const multiSite=!C.site&&new Set(rows.map(r=>r.site)).size>1;
-  const tbl=list=>`<tr><th>Name</th><th>Shift</th>${multiSite?'<th>Site</th>':''}<th>Department</th><th>Position</th><th>Role</th><th>Days Off</th></tr>`+(list.length?list.map(r=>`<tr><td><b>${esc(r.name)}</b>${r.w2?'':' <span title="Not worked in last 2 weeks" style="color:var(--bad);font-size:11px">•</span>'}</td><td>${esc(r.shift)}</td>${multiSite?`<td>${esc(r.site.replace(/^Site\s+/,''))}</td>`:''}<td>${esc(r.dept)}</td><td>${esc(r.pos)}</td><td>${esc(r.role)}</td><td style="color:var(--mute)">${esc(r.offTxt||'—')}</td></tr>`).join(''):'<tr><td colspan="7" style="color:var(--mute)">Nobody</td></tr>');
+  const tbl=list=>`<tr><th>Name</th><th>Shift</th>${multiSite?'<th>Site</th>':''}<th>Department</th><th>Position</th><th>Role</th><th>Days Off</th><th></th></tr>`+(list.length?list.map(r=>`<tr><td><b>${esc(r.name)}</b>${r.w2?'':' <span title="Not worked in last 2 weeks" style="color:var(--bad);font-size:11px">•</span>'}</td><td>${esc(r.shift)}</td>${multiSite?`<td>${esc(r.site.replace(/^Site\s+/,''))}</td>`:''}<td>${esc(r.dept)}</td><td>${esc(r.pos)}</td><td>${esc(r.role)}</td><td style="color:var(--mute)">${esc(r.offTxt||'—')}</td><td><button class="sec scedbtn" data-id="${esc(r.id)}" title="Edit in SmartSuite">✎ Edit</button></td></tr>`).join(''):'<tr><td colspan="8" style="color:var(--mute)">Nobody</td></tr>');
   const lbl=`${dn} ${dates[C.day].slice(5,7)}/${dates[C.day].slice(8)}`;
   $('scInH').textContent=`Scheduled ${lbl} (${on.length})`;$('scOffH').textContent=`Off ${lbl} (${off.length})`;
   $('scIn').innerHTML=tbl(on);$('scOff').innerHTML=tbl(off);
+  document.querySelectorAll('#scIn .scedbtn,#scOff .scedbtn').forEach(b=>b.onclick=()=>scOpenEdit(b.dataset.id));
+  if(C.nhDayCur!==dates[C.day]){C.nhDayCur=dates[C.day];scNhLoad(C.nhDayCur)}else if(C.nhDay[C.nhDayCur])scNhRender(C.nhDayCur);
   C.csv=[['Status','Date','Name','Shift','Site','Department','Position','Role','Days Off','Worked Last 2 Wks']].concat(on.map(r=>['SCHEDULED',dates[C.day],r.name,r.shift,r.site,r.dept,r.pos,r.role,r.offTxt,r.w2?'Yes':'No']),off.map(r=>['OFF',dates[C.day],r.name,r.shift,r.site,r.dept,r.pos,r.role,r.offTxt,r.w2?'Yes':'No']));
 }
 $('scSync').onclick=()=>load('schedule');
@@ -2343,6 +2358,88 @@ $('scW2').onchange=e=>{C.w2=e.target.checked;render()};
 $('scWe').onchange=e=>{C.we=e.target.value?weekEnd(e.target.value):'';render()};
 $('scDays').onclick=e=>{const d=e.target.dataset&&e.target.dataset.d;if(d==null)return;C.day=+d;render()};
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(document.body.classList.contains('tab-sch'))render()},200)});
+/* ---------- edit schedule + day's new hires -> SmartSuite ---------- */
+C.form=null;C.nhDay={};C.nhEdit={};
+async function scForm(){
+  if(C.form)return C.form;
+  const c=conn(),r=await fetch(c.url+(c.url.includes('?')?'&':'?')+'action=schform&token='+encodeURIComponent(c.tok),{cache:'no-store'});const j=await r.json();
+  if(j.error)throw new Error(j.error);C.form=j;return j;
+}
+const scOpts=(k,cur)=>{const o=(C.form&&C.form.fields[k]&&C.form.fields[k].options)||[];const has=o.some(x=>x.trim()===String(cur||'').trim());
+  return `<option value="">—</option>`+(cur&&!has&&cur!=='(none)'&&cur!=='(no shift)'?`<option selected>${esc(cur)}</option>`:'')+o.map(x=>`<option ${x.trim()===String(cur||'').trim()?'selected':''}>${esc(x)}</option>`).join('')};
+const scSiteOpts=cur=>{const n=siteNum(cur);return '<option value="">—</option>'+((C.form&&C.form.sites)||[]).slice().sort((a,b)=>siteNum(a.title)-siteNum(b.title)||a.title.localeCompare(b.title)).map(s=>`<option value="${s.id}" ${cur&&(s.title===cur||(n!==9999&&siteNum(s.title)===n&&!/roadie/i.test(s.title)===!/roadie/i.test(cur)))?'selected':''}>${esc(s.title)}</option>`).join('')};
+const scDaysBox=(off,pre)=>DAYS.map(d=>`<label style="display:inline-flex;align-items:center;gap:3px;margin-right:8px;font-size:12px"><input type="checkbox" class="${pre}off" value="${d}" ${off.has(d)?'checked':''}>${d.slice(0,3)}</label>`).join('');
+async function scSave(items){
+  if(!WELOCK.get())return {needPw:true};
+  const r=await fetch('/api/schsave',{method:'POST',headers:{'content-type':'application/json',...weHdr()},body:JSON.stringify({items})});
+  const j=await r.json().catch(()=>({error:'bad reply'}));
+  if(r.status===401){WELOCK.clear();return {needPw:true}}
+  if(!j.done&&j.error)throw new Error(j.error);return j;
+}
+async function scUnlock(pw){const r=await fetch('/api/unlock',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:pw})});const o=await r.json();if(!o.ok)throw new Error(o.error||'Wrong password');WELOCK.set({token:o.token,exp:o.exp})}
+const scPwHtml=id=>`<div id="${id}" class="banner" style="display:none;margin-top:8px">🔒 Saving needs the W.E. Report password. <input type="password" class="scpwin" placeholder="Password" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px;width:150px"> <button class="sec scpwgo">Unlock &amp; save</button> <span class="scpwerr" style="color:var(--bad)"></span></div>`;
+/* edit one person (modal) */
+async function scOpenEdit(id){
+  const p=C.rows.find(r=>r.id===id);if(!p)return;
+  const box=$('scEdit');box.style.display='flex';box.innerHTML='<div class="scmodal"><div class="nhempty">Loading options…</div></div>';
+  try{await scForm()}catch(e){box.innerHTML=`<div class="scmodal"><p style="color:var(--bad)">✗ ${esc(e.message)}</p><button class="sec" id="scEdX">Close</button></div>`;$('scEdX').onclick=()=>box.style.display='none';return}
+  box.innerHTML=`<div class="scmodal"><h2 style="margin:0 0 4px">✎ ${esc(p.name)}</h2><div class="hint" style="margin-bottom:10px">${esc(p.site)}</div>
+    <div class="scgrid"><label>Shift<select id="seShift">${scOpts('shift',p.shiftRaw||p.shift)}</select></label><label>Department<select id="seDept">${scOpts('dept',p.dept)}</select></label>
+    <label>Position<select id="sePos">${scOpts('pos',p.pos)}</select></label><label>Role<select id="seRole">${scOpts('role',p.role)}</select></label></div>
+    <div style="margin:10px 0 4px;font-size:12px;font-weight:700">Days off</div><div>${scDaysBox(p.off,'se')}</div>
+    ${scPwHtml('sePw')}<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><span id="seMsg" style="font-size:12px;align-self:center;flex:1"></span><button class="sec" id="seCancel">Cancel</button><button id="seSave" class="scsave">Save to SmartSuite</button></div></div>`;
+  $('seCancel').onclick=()=>box.style.display='none';
+  const go=async()=>{const item={id,shift:$('seShift').value,dept:$('seDept').value,pos:$('sePos').value,role:$('seRole').value,off:[...box.querySelectorAll('.seoff:checked')].map(x=>x.value)};
+    $('seMsg').textContent='⏳ Saving…';$('seSave').disabled=true;
+    try{const j=await scSave([item]);if(j.needPw){$('sePw').style.display='';$('seMsg').textContent='';return}
+      if(j.failed&&j.failed.length)throw new Error(j.failed[0].error);
+      Object.assign(p,{shiftRaw:item.shift,shift:shiftOf(item.shift),dept:item.dept||'(none)',pos:item.pos||'(none)',role:item.role||'(none)',offTxt:item.off.join(', '),off:new Set(item.off)});
+      box.style.display='none';fill();render();say(`✓ ${esc(p.name)} updated in SmartSuite`);
+    }catch(e){$('seMsg').innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>'}finally{$('seSave').disabled=false}};
+  $('seSave').onclick=go;
+  box.querySelector('.scpwgo').onclick=async()=>{const e=box.querySelector('.scpwerr');e.textContent='Checking…';try{await scUnlock(box.querySelector('.scpwin').value);$('sePw').style.display='none';e.textContent='';go()}catch(x){e.textContent=x.message}};
+}
+/* new hires starting on the selected day */
+async function scNhLoad(day,force){
+  if(C.nhDay[day]&&!force)return scNhRender(day);
+  $('scNhBody').innerHTML='<div class="nhempty">Loading new hires for '+day+'…</div>';
+  try{const c=conn();const [r]=await Promise.all([fetch(c.url+(c.url.includes('?')?'&':'?')+'action=nhday&date='+day+'&token='+encodeURIComponent(c.tok),{cache:'no-store'}).then(x=>x.json()),scForm()]);
+    if(r.error)throw new Error(r.error);C.nhDay[day]=r.items||[];scNhRender(day);
+  }catch(e){$('scNhBody').innerHTML='<div class="nhempty" style="color:var(--bad)">✗ '+esc(e.message)+'</div>'}
+}
+function scNhRender(day){
+  const list=(C.nhDay[day]||[]).filter(n=>!C.site||siteNum(n.site)===siteNum(C.site)).sort((a,b)=>siteNum(a.site)-siteNum(b.site)||a.name.localeCompare(b.name));
+  $('scNhH').textContent=`New hires starting ${DAYS[new Date(day+'T12:00:00Z').getUTCDay()]} ${day.slice(5).replace('-','/')} (${list.length})`;
+  if(!list.length){$('scNhBody').innerHTML='<div class="nhempty">No new hires in SmartSuite with this start date'+(C.site?' for this site':'')+'.</div>';return}
+  const onSch=n=>C.rows.find(r=>r.name.toLowerCase()===n.name.toLowerCase());
+  $('scNhBody').innerHTML=`<div class="scroll"><table><tr><th><input type="checkbox" id="scNhAll" title="Select all"></th><th>Name</th><th>New Hire status</th><th>Site</th><th>Shift</th><th>Department</th><th>Position</th><th>Role</th><th>Days off</th></tr>`+
+    list.map((n,i)=>{const s=onSch(n),k=n.id,e=C.nhEdit[k]||{};const sh=e.shift??(s?(s.shiftRaw||s.shift):n.shift.replace(/\s*Weekend$/i,'')),dp=e.dept??(s?s.dept:''),ps=e.pos??(s?s.pos:''),rl=e.role??(s?s.role:'');
+      const off=new Set(e.off||(s?[...s.off]:[]));
+      return `<tr data-k="${k}"><td><input type="checkbox" class="scnhsel" ${e.sel?'checked':''}></td><td><b>${esc(n.name)}</b>${s?' <span class="tag" style="background:#1e90ff">on schedule</span>':' <span class="tag">new</span>'}</td><td>${esc(n.status)}</td>
+        <td><select class="nh_site">${scSiteOpts(e.siteTitle||n.site)}</select></td><td><select class="nh_shift">${scOpts('shift',sh)}</select></td><td><select class="nh_dept">${scOpts('dept',dp)}</select></td><td><select class="nh_pos">${scOpts('pos',ps)}</select></td><td><select class="nh_role">${scOpts('role',rl)}</select></td>
+        <td style="white-space:nowrap">${scDaysBox(off,'nh'+i+'_').replace(/class="nh\d+_off"/g,'class="nhoff"')}</td></tr>`}).join('')+'</table></div>';
+  const tbl=$('scNhBody');
+  tbl.querySelectorAll('tr[data-k]').forEach(tr=>{const k=tr.dataset.k;const upd=()=>{C.nhEdit[k]={sel:tr.querySelector('.scnhsel').checked,siteTitle:tr.querySelector('.nh_site').selectedOptions[0]?.text,shift:tr.querySelector('.nh_shift').value,dept:tr.querySelector('.nh_dept').value,pos:tr.querySelector('.nh_pos').value,role:tr.querySelector('.nh_role').value,off:[...tr.querySelectorAll('.nhoff:checked')].map(x=>x.value)};scNhCount()};
+    tr.querySelectorAll('select,input').forEach(x=>x.onchange=()=>{if(!x.classList.contains('scnhsel'))tr.querySelector('.scnhsel').checked=true;upd()})});
+  $('scNhAll').onchange=e=>{tbl.querySelectorAll('.scnhsel').forEach(x=>{x.checked=e.target.checked;x.dispatchEvent(new Event('change'))})};
+  scNhCount();
+}
+function scNhCount(){const n=Object.values(C.nhEdit).filter(e=>e.sel).length;$('scNhPush').disabled=!n;$('scNhPush').textContent=n?`Push ${n} to SmartSuite Schedule`:'Push to SmartSuite Schedule'}
+async function scNhPush(){
+  const day=C.nhDayCur,list=C.nhDay[day]||[];const items=[];
+  $('scNhBody').querySelectorAll('tr[data-k]').forEach(tr=>{if(!tr.querySelector('.scnhsel').checked)return;const n=list.find(x=>x.id===tr.dataset.k);if(!n)return;
+    const s=C.rows.find(r=>r.name.toLowerCase()===n.name.toLowerCase());
+    items.push({id:s?s.id:undefined,name:n.name,site:tr.querySelector('.nh_site').value||undefined,shift:tr.querySelector('.nh_shift').value,dept:tr.querySelector('.nh_dept').value,pos:tr.querySelector('.nh_pos').value,role:tr.querySelector('.nh_role').value,off:[...tr.querySelectorAll('.nhoff:checked')].map(x=>x.value)})});
+  if(!items.length)return;const m=$('scNhMsg');m.textContent='⏳ Sending to SmartSuite…';$('scNhPush').disabled=true;
+  try{const j=await scSave(items);if(j.needPw){$('scNhPw').style.display='';m.textContent='';scNhCount();return}
+    m.innerHTML=`✓ ${j.done.filter(d=>d.created).length} added, ${j.done.filter(d=>d.updated).length} updated in the SmartSuite Schedule`+(j.failed&&j.failed.length?` · <span style="color:var(--bad)">${j.failed.length} failed: ${esc(j.failed[0].name)} — ${esc(j.failed[0].error)}</span>`:'')+' · hit ⟳ Sync to refresh the counts.';
+    j.done.forEach(d=>{const n=list.find(x=>x.name===d.name);if(n)delete C.nhEdit[n.id]});scNhRender(day);
+  }catch(e){m.innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>';scNhCount()}
+}
+$('scNhPush').onclick=scNhPush;
+$('scNhReload').onclick=()=>scNhLoad(C.nhDayCur,true);
+$('scNhPw').querySelector('.scpwgo').onclick=async()=>{const b=$('scNhPw'),e=b.querySelector('.scpwerr');e.textContent='Checking…';try{await scUnlock(b.querySelector('.scpwin').value);b.style.display='none';e.textContent='';scNhPush()}catch(x){e.textContent=x.message}};
+
 window.SCHTAB={show:()=>{if(!C.loaded&&!C.busy){render();load('schedulesheet')}else render()}};
 })();
 
