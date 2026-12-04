@@ -200,6 +200,14 @@ body:not(.tab-we) header>:not(h1){display:none!important}
 #viewEOS .qbs{margin-top:22px}#viewEOS .qbh{border-left:5px solid var(--accent);padding:2px 0 2px 12px;margin-bottom:8px}#viewEOS .qbh h2{margin:0;font-size:18px}#viewEOS .qbsub{color:var(--mute);font-size:13px}
 #viewEOS .qbs .card{margin-top:14px}#viewEOS .qbs .grid .card{margin-top:0}#viewEOS .card h3{margin:0 0 4px;font-size:14px}
 #viewEOS .qd.up{color:#2f7d0a}#viewEOS .qd.dn{color:var(--bad)}
+#viewEOS .eoe h3{margin:16px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+#viewEOS .eoechk{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px;font-weight:700;font-size:14px}#viewEOS .eoechk input{width:18px;height:18px;margin-right:8px;vertical-align:-3px}
+#viewEOS .eoeg{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}#viewEOS .eoeg .full{grid-column:1/-1}
+#viewEOS .eoeg label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:var(--ink)}
+#viewEOS .eoeg input,#viewEOS .eoeg select{padding:9px 12px;border:1px solid var(--line);border-radius:20px;font-size:14px;background:#fff;color:var(--ink)}
+#viewEOS .eoedept{display:flex;flex-wrap:wrap;gap:8px;font-weight:400}#viewEOS .eopill{flex-direction:row!important;align-items:center;gap:6px!important;border:1px solid var(--line);border-radius:20px;padding:7px 14px;font-weight:600!important;cursor:pointer;background:#fff}
+#viewEOS .eopill:has(input:checked){background:var(--brand);color:#fff;border-color:var(--brand)}
+#viewEOS .eesub{background:var(--accent);border:0;color:#1a1a1a;font-weight:800;padding:10px 26px;border-radius:20px}
 #viewEOS .qbk{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#viewEOS .kpi.warn{border-color:#ffc58a;background:#fff8f0}
 #viewEOS .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}#viewEOS .grid3 .card{margin-top:0}
 #viewEOS .grid3 table{font-size:12px}#viewEOS i.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
@@ -356,7 +364,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
     <div class="note">Grouping: Started = status STARTED · No Show = No Show I / II / III / DNU / Missing ID · Scheduled = Scheduled to Start · Other = Sent Home, DNR, Bad BG, Already Active. Show rate = Started ÷ (Started + No Show). Only title (site and name), start date, shift, status and type are loaded; SS #, phone and ID files are never read.</div></div>
 </div>
 <div id="viewEOS" style="display:none">
-  <div class="eosub" id="eoModes"><button data-m="weekly" class="on">WEEKLY</button><button data-m="qbr">QBR</button></div>
+  <div class="eosub" id="eoModes"><button data-m="weekly" class="on">WEEKLY</button><button data-m="qbr">QBR</button><button data-m="entry">ENTER EOS</button></div>
   <div class="card">
     <h2>EOS Report — Weekly Staffing &amp; PPH</h2>
     <p class="sub">From the SmartSuite EoS table, saved to the <b>EOS</b> tab of the uAttend Google Sheet. Opens with what's saved in the Sheet; <b>Sync</b> pulls the last 6 months from SmartSuite. Weeks end Saturday.</p>
@@ -394,6 +402,43 @@ body.embed header,body.embed #mainTabs{display:none!important}
   <div class="card" style="margin-top:18px"><h2>Weekly Detail</h2><p class="sub" id="eoDetSub"></p><div class="scroll" style="max-height:520px"><table id="eoTDet"></table></div>
     <div class="note">Fill % only counts reports that have both a requested and an actual number; PPH only counts reports with both volume and hours (blanks and zeros are left out so they don't drag the averages down).</div></div>
 </div>
+  <div id="eoEntry" style="display:none">
+    <div class="card eoe" style="margin-top:18px;max-width:820px">
+      <h2>Enter EOS Data → SmartSuite</h2>
+      <p class="sub">Fill in what you have and click <b>Submit to SmartSuite</b>. If a report already exists for the same date, site and department it is updated; otherwise a new one is created. Blank boxes are left as they are. Saving needs the W.E. Report password.</p>
+      <div class="eoechk"><label><input type="checkbox" id="eeSetup"> Shift Setup Report (MATRIX/PLAN)</label><label><input type="checkbox" id="eePre"> PreShift Report (START OF SHIFT)</label><label><input type="checkbox" id="eeEos"> EoS report (END OF SHIFT)</label></div>
+      <div class="eoeg">
+        <label>Date <input type="date" id="eeDate"></label>
+        <label>What site? * <select id="eeSite"><option value="">Loading sites…</option></select></label>
+        <label class="full">What Department? *<div id="eeDept" class="eoedept"></div></label>
+      </div>
+      <div id="eeExist" class="banner" style="display:none"></div>
+      <h3>Plan</h3>
+      <div class="eoeg">
+        <label>Planned Hours * <input type="number" min="0" step="any" id="ee_planHrs"></label>
+        <label>Planned Volume <input type="number" min="0" step="any" id="ee_planVol"></label>
+        <label>Start Time <input type="time" id="eeStart"></label>
+        <label>Planned Head count <input type="number" min="0" step="1" id="ee_planHC"></label>
+      </div>
+      <h3>Start of shift</h3>
+      <div class="eoeg">
+        <label>Start Shift Actual <input type="number" min="0" step="1" id="ee_startAct"></label>
+        <label>Start Shift Requested <input type="number" min="0" step="1" id="ee_startReq"></label>
+        <label class="full">Number of New Hires <input type="number" min="0" step="1" id="ee_nh"></label>
+      </div>
+      <h3>End of shift</h3>
+      <div class="eoeg">
+        <label>Shift Full Actual <input type="number" min="0" step="1" id="ee_fullAct"></label>
+        <label>Shift Full requested <input type="number" min="0" step="1" id="ee_fullReq"></label>
+        <label>Actual Hours <input type="number" min="0" step="any" id="ee_actHrs"></label>
+        <label>Volume Actual <input type="number" min="0" step="any" id="ee_actVol"></label>
+        <label class="full">Total rolled <input type="number" min="0" step="any" id="ee_rolled"></label>
+      </div>
+      <div id="eePw" class="banner" style="display:none;margin-top:10px">🔒 Saving needs the W.E. Report password. <input type="password" id="eePwIn" placeholder="Password" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px;width:160px"> <button id="eePwGo" class="sec">Unlock &amp; submit</button> <span id="eePwErr" style="color:var(--bad)"></span></div>
+      <div class="editbar" style="margin-top:14px;justify-content:center"><button id="eeSubmit" class="eesub">Submit to SmartSuite</button><button id="eeClear" class="sec">Clear</button></div>
+      <div id="eeMsg" style="text-align:center;font-size:13px;margin-top:6px"></div>
+    </div>
+  </div>
   <div id="eoQBR" style="display:none">
     <div class="card" style="margin-top:18px">
       <h2>QBR — Quarterly Business Review by Site</h2>
@@ -2118,8 +2163,56 @@ $('qbSite').onchange=e=>{QB.site=e.target.value;renderQBR()};
 $('qbExport').onclick=qbExport;
 $('qbPrint').onclick=()=>window.print();
 function eoMode(m){E.mode=m;document.querySelectorAll('#eoModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  $('eoWeekly').style.display=m==='qbr'?'none':'';$('eoQBR').style.display=m==='qbr'?'':'none';$('eoFilt').style.display=m==='qbr'?'none':'';
-  document.body.classList.toggle('eo-qbr',m==='qbr');if(m==='qbr')renderQBR();else render()}
+  $('eoWeekly').style.display=m==='weekly'?'':'none';$('eoQBR').style.display=m==='qbr'?'':'none';$('eoEntry').style.display=m==='entry'?'':'none';$('eoFilt').style.display=m==='weekly'?'':'none';
+  document.body.classList.toggle('eo-qbr',m==='qbr');if(m==='qbr')renderQBR();else if(m==='entry')eeLoadForm();else render()}
+/* ---------- ENTER EOS form -> SmartSuite ---------- */
+const EE={sites:null,depts:[],dept:'',busy:false};
+const EE_NUM=['planHrs','planVol','planHC','startAct','startReq','nh','fullAct','fullReq','actHrs','actVol','rolled'];
+const EE_ROWKEY={planHrs:'pHrs',planVol:'pVol',planHC:'planHC',startAct:'sAct',startReq:'sReq',nh:'nh',fullAct:'fAct',fullReq:'fReq',actHrs:'aHrs',actVol:'aVol'};
+async function eeLoadForm(){
+  if(EE.sites)return;
+  try{const c=conn(),r=await fetch(c.url+(c.url.includes('?')?'&':'?')+'action=eosform&token='+encodeURIComponent(c.tok),{cache:'no-store'});const j=await r.json();
+    if(j.error)throw new Error(j.error);EE.sites=j.sites||[];EE.depts=j.depts||[];
+  }catch(e){$('eeSite').innerHTML='<option value="">Could not load sites</option>';$('eeMsg').innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>';return}
+  $('eeSite').innerHTML='<option value="">Pick a site…</option>'+EE.sites.map(s=>`<option value="${s.id}">${esc(s.title)}</option>`).join('');
+  $('eeDept').innerHTML=EE.depts.map(d=>`<label class="eopill"><input type="radio" name="eeDept" value="${esc(d.value)}"> ${esc(d.label)}</label>`).join('');
+  $('eeDept').querySelectorAll('input').forEach(x=>x.onchange=()=>{EE.dept=x.value;eePrefill()});
+  if(!$('eeDate').value)$('eeDate').value=today();
+}
+function eeVals(){const o={date:$('eeDate').value,site:$('eeSite').value,dept:EE.dept,startTime:$('eeStart').value,setup:$('eeSetup').checked,pre:$('eePre').checked,eos:$('eeEos').checked};
+  EE_NUM.forEach(k=>{const v=$('ee_'+k).value;if(v!=='')o[k]=+v});return o}
+function eePrefill(){
+  const d=$('eeDate').value,sid=$('eeSite').value,b=$('eeExist');
+  if(!d||!sid||!EE.dept||!EE.sites){b.style.display='none';return}
+  const st=(EE.sites.find(s=>s.id===sid)||{}).title,dl=(EE.depts.find(x=>x.value===EE.dept)||{}).label;
+  const hit=E.rows.find(r=>r.date===d&&r.site===st&&r.dept===dl);
+  if(hit){EE_NUM.forEach(k=>{const rk=EE_ROWKEY[k];if(rk&&hit[rk]&&$('ee_'+k).value==='')$('ee_'+k).value=hit[rk]});
+    b.style.display='';b.textContent='A report already exists for this date, site and department — Submit will update it. Boxes were filled from the last sync.'}
+  else{b.style.display='';b.textContent='No report yet for this date, site and department — Submit will create a new one.'}
+}
+async function eeSubmit(){
+  if(EE.busy)return;const v=eeVals(),m=$('eeMsg');
+  if(!v.date||!v.site||!v.dept){m.innerHTML='<span style="color:var(--bad)">Date, site and department are required.</span>';return}
+  if(v.planHrs==null&&!(E.rows||[]).length){/* allow */}
+  if(!WELOCK.get()){$('eePw').style.display='';$('eePwIn').focus();return}
+  EE.busy=true;$('eeSubmit').disabled=true;m.textContent='⏳ Sending to SmartSuite…';
+  try{const r=await fetch('/api/eossave',{method:'POST',headers:{'content-type':'application/json',...weHdr()},body:JSON.stringify(v)});const j=await r.json().catch(()=>({error:'bad reply'}));
+    if(r.status===401){WELOCK.clear();$('eePw').style.display='';m.textContent='';return}
+    if(!j.ok)throw new Error(j.error||'save failed');
+    m.innerHTML=`<span style="color:#2f7d0a;font-weight:700">✓ ${j.updated?'Updated':'Created'} in SmartSuite</span>${j.title?' — '+esc(j.title):''}${j.note?'<br><span style="color:var(--bad)">'+esc(j.note)+'</span>':''}<br><span style="color:var(--mute)">Hit Sync above to see it in the charts.</span>`;
+    $('eeExist').style.display='none';
+  }catch(e){m.innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>'}
+  finally{EE.busy=false;$('eeSubmit').disabled=false}
+}
+$('eeSubmit').onclick=eeSubmit;
+$('eeClear').onclick=()=>{EE_NUM.forEach(k=>$('ee_'+k).value='');['eeSetup','eePre','eeEos'].forEach(i=>$(i).checked=false);$('eeStart').value='';$('eeMsg').textContent='';eePrefill()};
+$('eeSite').onchange=eePrefill;$('eeDate').onchange=eePrefill;
+$('eePwGo').onclick=async()=>{const e=$('eePwErr');e.textContent='Checking…';
+  try{const r=await fetch('/api/unlock',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('eePwIn').value})});const o=await r.json();
+    if(!o.ok){e.textContent=o.error||'Wrong password';return}
+    WELOCK.set({token:o.token,exp:o.exp});e.textContent='';$('eePwIn').value='';$('eePw').style.display='none';eeSubmit()}catch(x){e.textContent='Could not reach the site.'}};
+$('eePwIn').onkeydown=ev=>{if(ev.key==='Enter')$('eePwGo').click()};
+
 $('eoModes').onclick=e=>{const m=e.target.dataset&&e.target.dataset.m;if(m)eoMode(m)};
 
 $('eoWkPrev').onclick=()=>{E.wk=addDays(E.wk||weekEnd(today()),-7);renderDays()};
