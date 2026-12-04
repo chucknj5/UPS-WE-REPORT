@@ -1831,7 +1831,7 @@ function nhList(rows){
   sf.innerHTML='<option value="">All statuses</option>'+[...new Set(rows.map(r=>r.status).filter(Boolean))].sort().map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('');
   const q=($('nhQ').value||'').toLowerCase(),stF=sf.value;
   const list=rows.filter(r=>(!q||String(r.name).toLowerCase().includes(q))&&(!stF||r.status===stF)).sort((a,b)=>b.date.localeCompare(a.date)||siteNum(a.site)-siteNum(b.site)||String(a.name).localeCompare(String(b.name)));
-  const det=list.slice(0,1500);
+  const det=list.slice(0,4000);
   $('nhDetSub').textContent=`Past month (start dates from 1 month ago through today): showing ${det.length} of ${list.length}${list.length!==rows.length?' (filtered from '+rows.length+')':''}, newest first. Site and shift filters apply. Change a Status, then Save to SmartSuite.`;
   $('nhTDet').innerHTML='<tr><th>Start date</th><th>Site</th><th>Shift</th><th>Name</th><th>Type</th><th>Status</th></tr>'+det.map(r=>{const ed=r.id&&NH_EDIT[r.id]!==undefined,val=ed?NH_EDIT[r.id]:r.stv;
     const sel=r.id?`<select class="nhst" data-id="${esc(r.id)}" data-orig="${esc(r.stv)}">${stOpts.some(([v])=>v===r.stv)?'':`<option value="${esc(r.stv)}">${esc(r.status||'(blank)')}</option>`}${stOpts.map(([v,l])=>`<option value="${v}" ${v===val?'selected':''}>${esc(l)}</option>`).join('')}</select>`:esc(r.status);
