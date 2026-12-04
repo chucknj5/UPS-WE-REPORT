@@ -2179,7 +2179,8 @@ async function eeLoadForm(){
   $('eeDept').querySelectorAll('input').forEach(x=>x.onchange=()=>{EE.dept=x.value;eePrefill()});
   if(!$('eeDate').value)$('eeDate').value=today();
 }
-function eeVals(){const o={date:$('eeDate').value,site:$('eeSite').value,dept:EE.dept,startTime:$('eeStart').value,setup:$('eeSetup').checked,pre:$('eePre').checked,eos:$('eeEos').checked};
+function eeVals(){const o={date:$('eeDate').value,site:$('eeSite').value,dept:EE.dept,startTime:$('eeStart').value};
+  [['setup','eeSetup'],['pre','eePre'],['eos','eeEos']].forEach(([k,id])=>{if($(id).checked)o[k]=true}); // ticked boxes only — never clears one already set
   EE_NUM.forEach(k=>{const v=$('ee_'+k).value;if(v!=='')o[k]=+v});return o}
 function eePrefill(){
   const d=$('eeDate').value,sid=$('eeSite').value,b=$('eeExist');
