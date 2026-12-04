@@ -316,7 +316,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
     <h2>New Hires — Started vs No Show</h2>
     <p class="sub">Pulled from the SmartSuite New Hires table. Day and week charts, filtered by site and shift. Starts empty: click Sync, or drop a SmartSuite CSV / JSON export on this tab.</p>
     <div class="editbar">
-      <button id="nhSync">⟳ Sync from SmartSuite (last 1 month)</button>
+      <button id="nhSync">⟳ Sync from SmartSuite (past month)</button>
       <button id="nhAll" class="sec" title="Pulls every New Hire record ever entered — slower">Pull ALL history</button>
       <button id="nhGear" class="sec">⚙ Connection</button>
       <button id="nhSample" class="sec">Load sample data</button>
@@ -1678,7 +1678,7 @@ async function nhSync(all){
     if(got){try{const j2=await call('requests');NH.req=(j2.items||[]).map(nhReqNorm);NH.reqMsg=''}
       catch(e){NH.req=[];NH.reqMsg='Requests: '+(e instanceof TypeError?'could not reach the web app':e.message)}}
   }
-  btn.disabled=false;$('nhAll').disabled=false;btn.textContent='⟳ Sync from SmartSuite (last 1 month)';
+  btn.disabled=false;$('nhAll').disabled=false;btn.textContent='⟳ Sync from SmartSuite (past month)';
   if(got){nhSet(got.items.map(x=>nhNorm(x,got.maps)),false);nhStatusMsg(`Synced ${new Date().toLocaleTimeString()} · ${all?'ALL history':'last 1 month'} · ${NH.rows.length} records · ${NH.req.length} requests`)}
   else{nhStatusMsg(errs.join(' | '));$('nhConn').style.display=''}
 }
@@ -1804,7 +1804,9 @@ function nhRender(){
   };
   tbl($('nhTSite'),r=>r.site,[...new Set(rows.map(r=>r.site))].sort((a,b)=>siteNum(a)-siteNum(b)||a.localeCompare(b)),'Site');
   tbl($('nhTShift'),r=>r.shift,[...new Set(rows.map(r=>r.shift))].sort(),'Shift');
-  nhList(rows);
+  // the list shows the whole past month (start dates from 1 month ago through today), whatever the chart date range
+  const _m=new Date();_m.setMonth(_m.getMonth()-1);const _mFrom=_m.toLocaleDateString('en-CA'),_today=new Date().toLocaleDateString('en-CA');
+  nhList(NH.rows.filter(r=>(!NH.site||r.site===NH.site)&&(!NH.shift||r.shift===NH.shift)&&r.date>=_mFrom&&r.date<=_today));
 }
 
 
@@ -1829,8 +1831,8 @@ function nhList(rows){
   sf.innerHTML='<option value="">All statuses</option>'+[...new Set(rows.map(r=>r.status).filter(Boolean))].sort().map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('');
   const q=($('nhQ').value||'').toLowerCase(),stF=sf.value;
   const list=rows.filter(r=>(!q||String(r.name).toLowerCase().includes(q))&&(!stF||r.status===stF)).sort((a,b)=>b.date.localeCompare(a.date)||siteNum(a.site)-siteNum(b.site)||String(a.name).localeCompare(String(b.name)));
-  const det=list.slice(0,500);
-  $('nhDetSub').textContent=`Showing ${det.length} of ${list.length}${list.length!==rows.length?' (filtered from '+rows.length+')':''}, newest start date first. Change a Status, then Save to SmartSuite.`;
+  const det=list.slice(0,1500);
+  $('nhDetSub').textContent=`Past month (start dates from 1 month ago through today): showing ${det.length} of ${list.length}${list.length!==rows.length?' (filtered from '+rows.length+')':''}, newest first. Site and shift filters apply. Change a Status, then Save to SmartSuite.`;
   $('nhTDet').innerHTML='<tr><th>Start date</th><th>Site</th><th>Shift</th><th>Name</th><th>Type</th><th>Status</th></tr>'+det.map(r=>{const ed=r.id&&NH_EDIT[r.id]!==undefined,val=ed?NH_EDIT[r.id]:r.stv;
     const sel=r.id?`<select class="nhst" data-id="${esc(r.id)}" data-orig="${esc(r.stv)}">${stOpts.some(([v])=>v===r.stv)?'':`<option value="${esc(r.stv)}">${esc(r.status||'(blank)')}</option>`}${stOpts.map(([v,l])=>`<option value="${v}" ${v===val?'selected':''}>${esc(l)}</option>`).join('')}</select>`:esc(r.status);
     return `<tr${ed?' class="nhdirty"':''}><td>${r.date}</td><td>${esc(r.site)}</td><td>${esc(r.shift)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.type)}</td><td>${sel}</td></tr>`}).join('');

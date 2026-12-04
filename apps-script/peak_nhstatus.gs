@@ -30,3 +30,6 @@ function ssPatch_(table, id, body) {
 }
 // run once from the editor to store the write key (then this function can stay — it holds no secret)
 function setNhWriteKey(k) { PropertiesService.getScriptProperties().setProperty('NH_WRITE_KEY', k); }
+
+// newHires_ (in the main file) filters to the past month only: start date from 1 month ago through today, no future starts:
+//   var out = ssList_(table, 's87d5a2ff3', since, keep); if (since) out = out.filter(function(x){ var d = dateOf_(x.s87d5a2ff3); return d && d <= today; });
