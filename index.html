@@ -192,6 +192,8 @@ body:not(.tab-we) header>:not(h1){display:none!important}
 #viewEOS td.n,#viewEOS th.n{text-align:right}
 #viewEOS .rng button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 #viewEOS td.n{text-align:right}
+#viewNH tr.nhdirty td{background:#fff3e6}#viewNH select.nhst{padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-size:12px;background:#fff}
+#viewNH #nhSave{background:var(--accent);border:0;color:#1a1a1a;font-weight:700}#viewNH #nhSave:disabled{opacity:.5}
 #viewEOS .eosub{display:flex;gap:6px;margin-bottom:12px}
 #viewEOS .eosub button{padding:8px 18px;font-weight:800;letter-spacing:.04em;background:#fff;border:1px solid var(--line);color:var(--ink)}
 #viewEOS .eosub button.on{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:inset 0 -3px 0 var(--accent)}
@@ -344,7 +346,13 @@ body.embed header,body.embed #mainTabs{display:none!important}
     <div class="card"><h2>By Site</h2><div class="scroll" style="max-height:380px"><table id="nhTSite"></table></div></div>
     <div class="card"><h2>By Shift</h2><div class="scroll" style="max-height:380px"><table id="nhTShift"></table></div></div>
   </div>
-  <div class="card"><h2>Records</h2><p class="sub" id="nhDetSub"></p><div class="scroll"><table id="nhTDet"></table></div>
+  <div class="card"><h2>New Hire List — update status</h2><p class="sub" id="nhDetSub"></p>
+    <div class="nhf"><label>Search <input id="nhQ" placeholder="Name…" style="padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:13px"></label>
+      <label>Status <select id="nhStF"></select></label>
+      <button id="nhSave" disabled>💾 Save to SmartSuite</button><button id="nhUndo" class="sec" disabled>Undo changes</button>
+      <span id="nhSaveMsg" style="font-size:12px;color:var(--mute)"></span></div>
+    <div id="nhPw" style="display:none;margin:6px 0" class="banner">🔒 Saving needs the W.E. Report password. <input type="password" id="nhPwIn" placeholder="Password" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px"> <button id="nhPwGo" class="sec">Unlock</button> <span id="nhPwErr" style="color:var(--bad)"></span></div>
+    <div class="scroll" style="max-height:640px"><table id="nhTDet"></table></div>
     <div class="note">Grouping: Started = status STARTED · No Show = No Show I / II / III / DNU / Missing ID · Scheduled = Scheduled to Start · Other = Sent Home, DNR, Bad BG, Already Active. Show rate = Started ÷ (Started + No Show). Only title (site and name), start date, shift, status and type are loaded; SS #, phone and ID files are never read.</div></div>
 </div>
 <div id="viewEOS" style="display:none">
@@ -1604,7 +1612,7 @@ function nhNorm(r,maps){
   const stv=r.status&&typeof r.status==='object'&&!Array.isArray(r.status)&&r.status.value!==undefined&&r.status.label===undefined?r.status.value:r.status;
   const status=nhLab(maps.status,stv), ss=nhLab(maps.ss,r.sd0332b1b4);
   const so=nhSiteOf(String(r.title||''),nhLab(maps.pick,r.sc418c1d53));
-  return {date,week:date?weekEnd(date):'',site:so.site,name:so.name,shift:nhLab(maps.shift,r.sda8290dd7)||'(none)',status:status||ss,group:nhGroup(status,ss),type:nhLab(maps.type,r.s0d3ee7089)};
+  return {id:r.id||'',stv:stv||'',date,week:date?weekEnd(date):'',site:so.site,name:so.name,shift:nhLab(maps.shift,r.sda8290dd7)||'(none)',status:status||ss,group:nhGroup(status,ss),type:nhLab(maps.type,r.s0d3ee7089)};
 }
 function nhMapsFrom(structure){
   const maps={};Object.keys(NH_MAPS).forEach(k=>maps[k]=Object.assign({},NH_MAPS[k]));
@@ -1796,9 +1804,7 @@ function nhRender(){
   };
   tbl($('nhTSite'),r=>r.site,[...new Set(rows.map(r=>r.site))].sort((a,b)=>siteNum(a)-siteNum(b)||a.localeCompare(b)),'Site');
   tbl($('nhTShift'),r=>r.shift,[...new Set(rows.map(r=>r.shift))].sort(),'Shift');
-  const det=rows.slice().sort((a,b)=>b.date.localeCompare(a.date)||a.site.localeCompare(b.site)).slice(0,300);
-  $('nhDetSub').textContent=`Showing ${det.length} of ${rows.length} (newest first).`;
-  $('nhTDet').innerHTML='<tr><th>Date</th><th>Site</th><th>Shift</th><th>Name</th><th>Status</th><th>Group</th><th>Type</th></tr>'+det.map(r=>`<tr><td>${r.date}</td><td>${esc(r.site)}</td><td>${esc(r.shift)}</td><td>${esc(r.name)}</td><td>${esc(r.status)}</td><td>${r.group}</td><td>${esc(r.type)}</td></tr>`).join('');
+  nhList(rows);
 }
 
 
@@ -1815,6 +1821,50 @@ $('nhGear').onclick=()=>{const c=$('nhConn');c.style.display=c.style.display==='
 $('nhUrl').value=store.get('nhUrl')||'';$('nhTokIn').value=store.get('nhTok')||'';
 $('nhUrl').onchange=()=>store.set('nhUrl',$('nhUrl').value.trim());
 $('nhTokIn').onchange=()=>store.set('nhTok',$('nhTokIn').value.trim());
+/* ---------- New Hire list: edit status, push to SmartSuite ---------- */
+const NH_EDIT={};   // id -> new status value
+function nhList(rows){
+  const stOpts=Object.entries(NH_MAPS.status);
+  const sf=$('nhStF'),cur=sf.value;
+  sf.innerHTML='<option value="">All statuses</option>'+[...new Set(rows.map(r=>r.status).filter(Boolean))].sort().map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('');
+  const q=($('nhQ').value||'').toLowerCase(),stF=sf.value;
+  const list=rows.filter(r=>(!q||String(r.name).toLowerCase().includes(q))&&(!stF||r.status===stF)).sort((a,b)=>b.date.localeCompare(a.date)||siteNum(a.site)-siteNum(b.site)||String(a.name).localeCompare(String(b.name)));
+  const det=list.slice(0,500);
+  $('nhDetSub').textContent=`Showing ${det.length} of ${list.length}${list.length!==rows.length?' (filtered from '+rows.length+')':''}, newest start date first. Change a Status, then Save to SmartSuite.`;
+  $('nhTDet').innerHTML='<tr><th>Start date</th><th>Site</th><th>Shift</th><th>Name</th><th>Type</th><th>Status</th></tr>'+det.map(r=>{const ed=r.id&&NH_EDIT[r.id]!==undefined,val=ed?NH_EDIT[r.id]:r.stv;
+    const sel=r.id?`<select class="nhst" data-id="${esc(r.id)}" data-orig="${esc(r.stv)}">${stOpts.some(([v])=>v===r.stv)?'':`<option value="${esc(r.stv)}">${esc(r.status||'(blank)')}</option>`}${stOpts.map(([v,l])=>`<option value="${v}" ${v===val?'selected':''}>${esc(l)}</option>`).join('')}</select>`:esc(r.status);
+    return `<tr${ed?' class="nhdirty"':''}><td>${r.date}</td><td>${esc(r.site)}</td><td>${esc(r.shift)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.type)}</td><td>${sel}</td></tr>`}).join('');
+  $('nhTDet').querySelectorAll('select.nhst').forEach(x=>x.onchange=()=>{if(x.value===x.dataset.orig)delete NH_EDIT[x.dataset.id];else NH_EDIT[x.dataset.id]=x.value;x.closest('tr').classList.toggle('nhdirty',NH_EDIT[x.dataset.id]!==undefined);nhDirty()});
+  nhDirty();
+}
+function nhDirty(){const n=Object.keys(NH_EDIT).length;$('nhSave').disabled=!n;$('nhUndo').disabled=!n;$('nhSave').textContent=n?`💾 Save ${n} change${n>1?'s':''} to SmartSuite`:'💾 Save to SmartSuite'}
+async function nhSaveAll(){
+  const ups=Object.entries(NH_EDIT).map(([id,status])=>({id,status}));if(!ups.length)return;
+  if(!WELOCK.get()){$('nhPw').style.display='';$('nhPwIn').focus();return}
+  const m=$('nhSaveMsg');m.textContent='⏳ Saving to SmartSuite…';$('nhSave').disabled=true;
+  try{
+    let done=[],failed=[];
+    for(let i=0;i<ups.length;i+=50){
+      const r=await fetch('/api/nhstatus',{method:'POST',headers:{'content-type':'application/json',...weHdr()},body:JSON.stringify({updates:ups.slice(i,i+50)})});
+      const j=await r.json().catch(()=>({error:'bad reply'}));
+      if(r.status===401){WELOCK.clear();$('nhPw').style.display='';m.textContent='';nhDirty();return}
+      if(j.error&&!j.done)throw new Error(j.error);
+      done=done.concat(j.done||[]);failed=failed.concat(j.failed||[]);
+    }
+    done.forEach(id=>{const v=NH_EDIT[id];NH.rows.filter(r=>r.id===id).forEach(r=>{r.stv=v;r.status=NH_MAPS.status[v]||v;r.group=nhGroup(r.status,'')});delete NH_EDIT[id]});
+    m.innerHTML=`✓ ${done.length} saved to SmartSuite`+(failed.length?` · <span style="color:var(--bad)">${failed.length} failed: ${esc(failed[0].error)}</span>`:'');
+    nhRender();
+  }catch(e){m.innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>';nhDirty()}
+}
+$('nhSave').onclick=nhSaveAll;
+$('nhUndo').onclick=()=>{Object.keys(NH_EDIT).forEach(k=>delete NH_EDIT[k]);$('nhSaveMsg').textContent='';nhRender()};
+$('nhQ').oninput=()=>nhRender();$('nhStF').onchange=()=>nhRender();
+$('nhPwGo').onclick=async()=>{const e=$('nhPwErr');e.textContent='Checking…';
+  try{const r=await fetch('/api/unlock',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('nhPwIn').value})});const o=await r.json();
+    if(!o.ok){e.textContent=o.error||'Wrong password';return}
+    WELOCK.set({token:o.token,exp:o.exp});e.textContent='';$('nhPwIn').value='';$('nhPw').style.display='none';nhSaveAll()}catch(x){e.textContent='Could not reach the site.'}};
+$('nhPwIn').onkeydown=ev=>{if(ev.key==='Enter')$('nhPwGo').click()};
+
 window.NHTAB={loadFile:nhLoadFile,render:nhRender,sync:nhSync,empty:()=>!NH.rows.length};
 nhRender();
 })();
