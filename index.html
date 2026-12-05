@@ -497,7 +497,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
 <div id="viewSCH" style="display:none">
   <div class="card">
     <h2>Schedule — Scheduled vs Off by Day</h2>
-    <p class="sub">From the SmartSuite Schedule table, saved to the <b>SCHEDULE</b> tab of the uAttend Google Sheet. Everyone not Archived / DNR is counted as scheduled every day except the days in their <b>Day Off</b> column. Opens with what's saved in the Sheet; <b>Sync</b> pulls fresh from SmartSuite.</p>
+    <p class="sub">From the SmartSuite Schedule table, saved to the <b>SCHEDULE</b> tab of the uAttend Google Sheet. Everyone not Archived / DNR is counted as scheduled every day except the days in their <b>Day Off</b> column. 🔒 Locked: Transfer never works Saturday, Sort never works Sunday. Opens with what's saved in the Sheet; <b>Sync</b> pulls fresh from SmartSuite.</p>
     <div class="editbar">
       <button id="scSync">⟳ Sync from SmartSuite</button>
       <button id="scCsv" class="sec">Export day list (CSV)</button>
@@ -560,7 +560,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
 <div id="viewATT" style="display:none">
   <div class="card">
     <h2>Attendance — Punches vs Schedule</h2>
-    <p class="sub">Each day, everyone on the SmartSuite Schedule who isn't off that day should have a uAttend punch. No punch = a missed day and points. Today is shown as <i>pending</i> (shifts may not have started) and never gets points. New hires whose start date is in the last 5 days get their own category.</p>
+    <p class="sub">🔒 Locked days off: <b>Transfer never works Saturday night</b> and <b>Sort never works Sunday day</b> — those count as off for everyone in those departments. Each day, everyone on the SmartSuite Schedule who isn't off that day should have a uAttend punch. No punch = a missed day and points. Today is shown as <i>pending</i> (shifts may not have started) and never gets points. New hires whose start date is in the last 5 days get their own category.</p>
     <div class="editbar">
       <button id="atLoad">⟳ Load punches &amp; schedule</button><button id="atCsv" class="sec">Export CSV</button>
       <span id="atStatus" style="font-size:13px;color:var(--mute)"></span>
@@ -1462,6 +1462,9 @@ function restore(d,merge){
   resite();
 }
 /* password lock (password checked on Netlify; WE_PASSWORD env var) */
+/* Locked days off: Transfer never works Saturday (night), Sort never works Sunday (day) — applies whatever the Day Off column says */
+const lockedOff=(dept,day)=>{const d=String(dept||'').toLowerCase();return (/transfer/.test(d)&&/^sat/i.test(day))||(/\bsort\b/.test(d)&&/^sun/i.test(day))};
+const isOffDay=(p,day)=>p.off.has(day)||lockedOff(p.dept,day);
 const WELOCK={get(){try{const o=JSON.parse(localStorage.getItem('we_lock')||'null');return o&&o.exp>Date.now()?o:null}catch(e){return null}},
   set(o){try{localStorage.setItem('we_lock',JSON.stringify(o))}catch(e){}},clear(){try{localStorage.removeItem('we_lock')}catch(e){}}};
 const weHdr=()=>{const o=WELOCK.get();return o?{'x-we-token':o.token}:{}};
@@ -2377,7 +2380,7 @@ function render(){
   $('scDays').innerHTML=DAYS.map((d,i)=>`<button data-d="${i}" class="${i===C.day?'on':''}">${d.slice(0,3)} ${dates[i].slice(5,7)}/${dates[i].slice(8)}</button>`).join(' ');
   if(!C.loaded){$('scGrid').innerHTML='';return}
   const rows=rowsF(),shifts=SHIFTS.filter(s=>rows.some(r=>r.shift===s)).concat([...new Set(rows.map(r=>r.shift))].filter(s=>!SHIFTS.includes(s)));
-  const cnt=(rs,i)=>({on:rs.filter(r=>!r.off.has(DAYS[i])).length,off:rs.filter(r=>r.off.has(DAYS[i])).length});
+  const cnt=(rs,i)=>({on:rs.filter(r=>!isOffDay(r,DAYS[i])).length,off:rs.filter(r=>isOffDay(r,DAYS[i])).length});
   const dayN=DAYS.map((d,i)=>cnt(rows,i)),noOff=rows.filter(r=>!r.off.size).length;
   const td=dayN[C.day];
   $('scKpis').innerHTML=[[`Scheduled ${DAYS[C.day].slice(0,3)} ${dates[C.day].slice(5).replace('-','/')}`,td.on,'not off that day'],[`Off ${DAYS[C.day].slice(0,3)}`,td.off,'Day Off includes '+DAYS[C.day]],['On the schedule',rows.length,'people matching the filters'],['Avg scheduled / day',Math.round(dayN.reduce((a,x)=>a+x.on,0)/7),'across the week'],['No day off set',noOff,'counted as scheduled every day']]
@@ -2398,9 +2401,9 @@ function render(){
   $('scLeg').innerHTML=shifts.map(s=>`<span><i style="background:${SHC[s]||'#888'}"></i>${esc(s)}</span>`).join('');
   // lists for the chosen day
   const dn=DAYS[C.day],srt=(a,b)=>SHIFTS.indexOf(a.shift)-SHIFTS.indexOf(b.shift)||siteNum(a.site)-siteNum(b.site)||a.dept.localeCompare(b.dept)||a.name.localeCompare(b.name);
-  const on=rows.filter(r=>!r.off.has(dn)).sort(srt),off=rows.filter(r=>r.off.has(dn)).sort(srt);
+  const on=rows.filter(r=>!isOffDay(r,dn)).sort(srt),off=rows.filter(r=>isOffDay(r,dn)).sort(srt);
   const multiSite=!C.site&&new Set(rows.map(r=>r.site)).size>1;
-  const tbl=list=>`<tr><th>Name</th><th>Shift</th>${multiSite?'<th>Site</th>':''}<th>Department</th><th>Position</th><th>Role</th><th>Days Off</th><th></th></tr>`+(list.length?list.map(r=>`<tr><td><b>${esc(r.name)}</b>${r.w2?'':' <span title="Not worked in last 2 weeks" style="color:var(--bad);font-size:11px">•</span>'}</td><td>${esc(r.shift)}</td>${multiSite?`<td>${esc(r.site.replace(/^Site\s+/,''))}</td>`:''}<td>${esc(r.dept)}</td><td>${esc(r.pos)}</td><td>${esc(r.role)}</td><td style="color:var(--mute)">${esc(r.offTxt||'—')}</td><td><button class="sec scedbtn" data-id="${esc(r.id)}" title="Edit in SmartSuite">✎ Edit</button></td></tr>`).join(''):'<tr><td colspan="8" style="color:var(--mute)">Nobody</td></tr>');
+  const tbl=list=>`<tr><th>Name</th><th>Shift</th>${multiSite?'<th>Site</th>':''}<th>Department</th><th>Position</th><th>Role</th><th>Days Off</th><th></th></tr>`+(list.length?list.map(r=>`<tr><td><b>${esc(r.name)}</b>${r.w2?'':' <span title="Not worked in last 2 weeks" style="color:var(--bad);font-size:11px">•</span>'}</td><td>${esc(r.shift)}</td>${multiSite?`<td>${esc(r.site.replace(/^Site\s+/,''))}</td>`:''}<td>${esc(r.dept)}</td><td>${esc(r.pos)}</td><td>${esc(r.role)}</td><td style="color:var(--mute)">${esc(r.offTxt||'—')}${lockedOff(r.dept,dn)?' <span title="Locked day off" style="color:#ff7a00;font-weight:700">🔒 '+(/sat/i.test(dn)?'Transfer – no Saturday':'Sort – no Sunday')+'</span>':''}</td><td><button class="sec scedbtn" data-id="${esc(r.id)}" title="Edit in SmartSuite">✎ Edit</button></td></tr>`).join(''):'<tr><td colspan="8" style="color:var(--mute)">Nobody</td></tr>');
   const lbl=`${dn} ${dates[C.day].slice(5,7)}/${dates[C.day].slice(8)}`;
   $('scInH').textContent=`Scheduled ${lbl} (${on.length})`;$('scOffH').textContent=`Off ${lbl} (${off.length})`;
   $('scIn').innerHTML=tbl(on);$('scOff').innerHTML=tbl(off);
@@ -2637,7 +2640,7 @@ function render(){
   people=people.filter(p=>(!A.site||siteNum(p.site)===siteNum(A.site)&&(p.site===A.site||p.notOnSch))&&(!A.shift||p.shift===A.shift)&&(!A.dept||p.dept===A.dept)&&(!A.cat||p.cat===A.cat)&&(!q||p.name.toLowerCase().includes(q))&&(!A.w2||p.active||p.cat==='new'));
   // per person / per day status
   const dayTot=dates.map(()=>({sch:0,in:0,miss:0,off:0,wOff:0}));
-  people.forEach(p=>{p.cells=dates.map((d,i)=>{const worked=!!p.pun[d],isOff=p.off.has(DAYS[i]),before=p.nh&&d<p.nh.start;let s;
+  people.forEach(p=>{p.cells=dates.map((d,i)=>{const worked=!!p.pun[d],isOff=isOffDay(p,DAYS[i]),before=p.nh&&d<p.nh.start;let s;
       if(d>td)s='future';else if(before)s='before';else if(p.notOnSch)s=worked?'in':(d===td?'pending':'none');
       else if(isOff)s=worked?'woff':'off';else if(worked)s='in';else s=d===td?'pending':'miss';
       const T=dayTot[i];if(s==='in'||s==='miss'||s==='pending'){if(!p.notOnSch)T.sch++}if(s==='in')T.in++;if(s==='miss')T.miss++;if(s==='off')T.off++;if(s==='woff')T.wOff++;return s});
