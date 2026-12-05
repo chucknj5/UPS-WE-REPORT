@@ -309,7 +309,7 @@ body.tab-we.welocked #weLock{display:block}
 .sshead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #2b2f36;padding-bottom:8px;margin-bottom:8px}
 .sst{font-size:20px;font-weight:900;letter-spacing:.04em}.sss{font-size:15px;margin-top:2px}.ssr{text-align:right;font-size:12.5px;line-height:1.5}.ssco{color:#6b7280}
 .sstab{width:100%;border-collapse:collapse;font-size:12.5px}.sstab th{background:#2b2f36;color:#fff;text-align:left;padding:6px 6px;font-size:11.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.sstab td{border:1px solid #c9ced6;padding:0 6px;height:27px}.sstab td.n,.sstab th.n{width:28px;text-align:center;color:#6b7280}.sstab td.nm{font-weight:700;white-space:nowrap}.sstab td.dp{font-size:11px;color:#4b5563}
+.sstab td{border:1px solid #c9ced6;padding:0 6px;height:27px;text-align:left!important}.sstab td.n,.sstab th.n{width:28px;text-align:center;color:#6b7280}.sstab td.nm{font-weight:700;white-space:nowrap}.sstab td.dp{font-size:11px;color:#4b5563}
 .sstab th.sig{width:26%}.sstab tr.dept td{background:#eef0f3;font-weight:800;font-size:11px;height:20px;text-transform:uppercase;letter-spacing:.04em;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .nhb{background:#84d61b;color:#1a1a1a;font-size:9.5px;border-radius:3px;padding:1px 4px;margin-left:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .ssfoot{display:flex;justify-content:space-between;gap:12px;margin-top:14px;font-size:12px}
@@ -2656,12 +2656,14 @@ document.querySelectorAll('.whtags button').forEach(b=>b.onclick=()=>{const t=$(
 async function ssRender(){
   if(!C.loaded){$('ssPages').innerHTML='<div class="nhempty">Loading schedule…</div>';return}
   const sun=addDays(C.we||weekEnd(today()),-6),day=addDays(sun,C.day),dn=DAYS[C.day];
-  const people=rowsF().filter(r=>!isOffDay(r,dn)).map(r=>({name:r.name,site:r.site,shift:r.shift,dept:r.dept,pos:r.pos,nh:false}));
+  const nk=x=>String(x||'').toLowerCase().replace(/[^a-z]/g,'');
+  const people=rowsF().filter(r=>!isOffDay(r,dn)&&r.name&&r.name!=='(no name)').map(r=>({name:r.name,site:r.site,shift:r.shift,dept:r.dept,pos:r.pos,nh:false}));
   if($('ssNh').checked){
     if(!C.nhDay[day]){$('ssInfo').textContent='Loading new hires…';try{await scNhLoad(day)}catch(e){}}
-    const have=new Set(people.map(p=>p.name.toLowerCase()));
-    (C.nhDay[day]||[]).filter(n=>siteOkLoose('scSite',n.site)&&!have.has(n.name.toLowerCase())&&!/no show|dnr|bad bg|sent home/i.test(n.status)).forEach(n=>{
-      const e=C.nhEdit[n.id]||{};people.push({name:n.name,site:e.siteTitle||n.site||'Unassigned',shift:shiftOf(e.shift||String(n.shift||'').replace(/\s*Weekend$/i,'')),dept:e.dept||'(new hire)',pos:e.pos||'',nh:true})});
+    const have={};people.forEach(p=>have[nk(p.name)]=p);
+    (C.nhDay[day]||[]).filter(n=>siteOkLoose('scSite',n.site)&&!/no show|dnr|bad bg|sent home/i.test(n.status)).forEach(n=>{
+      if(have[nk(n.name)]){have[nk(n.name)].nh=true;return}  // already on the schedule: just tag NEW
+      const e=C.nhEdit[n.id]||{};people.push({name:n.name,site:e.siteTitle||n.site||'Unassigned',shift:shiftOf(e.shift||String(n.shift||'').replace(/\s*Weekend$/i,'')),dept:e.dept||'New hires — no department yet',pos:e.pos||'',nh:true})});
   }
   const G={};people.forEach(p=>{const k=p.site+'||'+p.shift;(G[k]=G[k]||[]).push(p)});
   const keys=Object.keys(G).sort((a,b)=>{const[sa,ha]=a.split('||'),[sb,hb]=b.split('||');return siteNum(sa)-siteNum(sb)||sa.localeCompare(sb)||SHIFTS.indexOf(ha)-SHIFTS.indexOf(hb)});
@@ -2672,7 +2674,7 @@ async function ssRender(){
   $('ssPages').innerHTML=keys.length?keys.map(k=>{const[site,shift]=k.split('||');const list=G[k].sort((a,b)=>a.dept.localeCompare(b.dept)||a.name.localeCompare(b.name));
     let i=0,lastDept=null,body='';
     list.forEach(p=>{if(p.dept!==lastDept){lastDept=p.dept;body+=`<tr class="dept"><td colspan="${7+empties}">${esc(p.dept==='(none)'?'No department':p.dept)}</td></tr>`}
-      i++;body+=`<tr><td class="n">${i}</td><td class="nm">${esc(p.name)}${p.nh?' <span class="nhb">NEW</span>':''}</td><td class="dp">${esc([p.dept==='(none)'||p.dept==='(new hire)'?'':p.dept,p.pos&&p.pos!=='(none)'?p.pos:''].filter(Boolean).join(' / '))}</td>${badge?'<td></td>':''}<td></td>${lunch?'<td></td><td></td>':''}<td></td><td></td></tr>`});
+      i++;body+=`<tr><td class="n">${i}</td><td class="nm">${esc(p.name)}${p.nh?' <span class="nhb">NEW</span>':''}</td><td class="dp">${esc([p.dept==='(none)'||/^New hires/.test(p.dept)?'':p.dept,p.pos&&p.pos!=='(none)'?p.pos:''].filter(Boolean).join(' / '))}</td>${badge?'<td></td>':''}<td></td>${lunch?'<td></td><td></td>':''}<td></td><td></td></tr>`});
     if(blank){body+=`<tr class="dept"><td colspan="${7+empties}">Walk-ins / not listed</td></tr>`;for(let b=0;b<blank;b++){i++;body+=`<tr><td class="n">${i}</td><td></td><td></td>${badge?'<td></td>':''}<td></td>${lunch?'<td></td><td></td>':''}<td></td><td></td></tr>`}}
     return `<div class="sspage"><div class="sshead"><div><div class="sst">DAILY SIGN-IN SHEET</div><div class="sss">${esc(site)} · <b>${esc(shift)} shift</b></div></div><div class="ssr"><div><b>${dateTxt}</b></div><div>${list.length} scheduled${list.filter(p=>p.nh).length?' · '+list.filter(p=>p.nh).length+' new':''}</div>${co?`<div class="ssco">${esc(co)}</div>`:''}</div></div>
       <table class="sstab">${cols}${body}</table>
