@@ -305,6 +305,17 @@ body.tab-we.welocked #weLock{display:block}
 .sitechips button{padding:5px 11px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12px;font-weight:700;cursor:pointer;line-height:1.2}
 .sitechips button:hover{border-color:var(--brand)}
 .sitechips button.on{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:inset 0 -2px 0 var(--accent)}
+#scSign .sspage{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-top:16px}
+.sshead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #2b2f36;padding-bottom:8px;margin-bottom:8px}
+.sst{font-size:20px;font-weight:900;letter-spacing:.04em}.sss{font-size:15px;margin-top:2px}.ssr{text-align:right;font-size:12.5px;line-height:1.5}.ssco{color:#6b7280}
+.sstab{width:100%;border-collapse:collapse;font-size:12.5px}.sstab th{background:#2b2f36;color:#fff;text-align:left;padding:6px 6px;font-size:11.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sstab td{border:1px solid #c9ced6;padding:0 6px;height:27px}.sstab td.n,.sstab th.n{width:28px;text-align:center;color:#6b7280}.sstab td.nm{font-weight:700;white-space:nowrap}.sstab td.dp{font-size:11px;color:#4b5563}
+.sstab th.sig{width:26%}.sstab tr.dept td{background:#eef0f3;font-weight:800;font-size:11px;height:20px;text-transform:uppercase;letter-spacing:.04em;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.nhb{background:#84d61b;color:#1a1a1a;font-size:9.5px;border-radius:3px;padding:1px 4px;margin-left:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ssfoot{display:flex;justify-content:space-between;gap:12px;margin-top:14px;font-size:12px}
+@media print{body.print-ss *{visibility:hidden}body.print-ss #ssPages,body.print-ss #ssPages *{visibility:visible}
+  body.print-ss #ssPages{position:absolute;left:0;top:0;width:100%}body.print-ss .sspage{border:0;border-radius:0;margin:0;padding:0;page-break-after:always;break-after:page}
+  body.print-ss .sspage:last-child{page-break-after:auto;break-after:auto}body.print-ss .sstab tr{page-break-inside:avoid}}
 #nhTip{position:fixed;pointer-events:none;background:#1d2025;color:#fff;font-size:12px;padding:8px 10px;border-radius:6px;display:none;z-index:20;line-height:1.55}
 body.embed header,body.embed #mainTabs{display:none!important}
 #viewST .kpis{margin:18px 0 0}
@@ -507,7 +518,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
   </div>
 </div>
 <div id="viewSCH" style="display:none">
-  <div class="eosub" id="scModes"><button data-m="sched" class="on">SCHEDULE</button><button data-m="text">📱 TEXT (WHIPPY)</button></div>
+  <div class="eosub" id="scModes"><button data-m="sched" class="on">SCHEDULE</button><button data-m="text">📱 TEXT (WHIPPY)</button><button data-m="sign">🖨 SIGN-IN SHEETS</button></div>
   <div class="card">
     <h2>Schedule — Scheduled vs Off by Day</h2>
     <p class="sub">From the SmartSuite Schedule table, saved to the <b>SCHEDULE</b> tab of the uAttend Google Sheet. Everyone not Archived / DNR is counted as scheduled every day except the days in their <b>Day Off</b> column. 🔒 Locked: Transfer never works Saturday, Sort never works Sunday. Opens with what's saved in the Sheet; <b>Sync</b> pulls fresh from SmartSuite.</p>
@@ -529,6 +540,21 @@ body.embed header,body.embed #mainTabs{display:none!important}
       <label>Week ending (Sat) <input type="date" id="scWe"></label>
       <span class="rng" id="scDays"></span>
     </div>
+  </div>
+  <div id="scSign" style="display:none">
+    <div class="card" style="margin-top:18px">
+      <h2>🖨 Sign-in Sheets</h2>
+      <p class="sub">One printable sheet per site and shift for the selected day (use the day buttons above). Lists everyone scheduled that day (not off) using the filters above, grouped by department, plus that day's new hires and blank rows for walk-ins.</p>
+      <div class="nhf">
+        <label><input type="checkbox" id="ssNh" checked> Add new hires starting this day</label>
+        <label>Blank rows per sheet <input type="number" id="ssBlank" value="8" min="0" max="40" style="width:60px;padding:6px 8px;border:1px solid var(--line);border-radius:6px"></label>
+        <label><input type="checkbox" id="ssLunch"> Lunch out / in columns</label>
+        <label><input type="checkbox" id="ssBadge"> Badge # column</label>
+        <label>Company on sheet <input id="ssCo" value="Lyneer Staffing Solutions" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;width:200px"></label>
+      </div>
+      <div class="editbar"><button id="ssPrint" class="scsave">🖨 Print sign-in sheets</button><span id="ssInfo" class="hint"></span></div>
+    </div>
+    <div id="ssPages"></div>
   </div>
   <div id="scText" style="display:none">
     <div class="card" style="margin-top:18px">
@@ -2484,6 +2510,7 @@ function render(){
   $('scIn').innerHTML=tbl(on);$('scOff').innerHTML=tbl(off);
   document.querySelectorAll('#scIn .scedbtn,#scOff .scedbtn').forEach(b=>b.onclick=()=>scOpenEdit(b.dataset.id));
   if(C.mode==='text'){whRender();return}
+  if(C.mode==='sign'){ssRender();return}
   if(C.nhDayCur!==dates[C.day]){C.nhDayCur=dates[C.day];scNhLoad(C.nhDayCur)}else if(C.nhDay[C.nhDayCur])scNhRender(C.nhDayCur);
   C.csv=[['Status','Date','Name','Shift','Site','Department','Position','Role','Days Off','Worked Last 2 Wks']].concat(on.map(r=>['SCHEDULED',dates[C.day],r.name,r.shift,r.site,r.dept,r.pos,r.role,r.offTxt,r.w2?'Yes':'No']),off.map(r=>['OFF',dates[C.day],r.name,r.shift,r.site,r.dept,r.pos,r.role,r.offTxt,r.w2?'Yes':'No']));
 }
@@ -2580,7 +2607,8 @@ $('scNhPw').querySelector('.scpwgo').onclick=async()=>{const b=$('scNhPw'),e=b.q
 /* ---------- TEXT (Whippy SMS) sub-tab ---------- */
 C.mode='sched';
 function scMode(m){C.mode=m;document.querySelectorAll('#scModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  $('scMain').style.display=m==='text'?'none':'';$('scText').style.display=m==='text'?'':'none';if(m==='text'){whLoadSenders();whRender()}else render()}
+  $('scMain').style.display=m==='sched'?'':'none';$('scText').style.display=m==='text'?'':'none';$('scSign').style.display=m==='sign'?'':'none';
+  if(m==='text'){whLoadSenders();whRender()}else if(m==='sign')ssRender();else render()}
 $('scModes').onclick=e=>{const m=e.target.dataset&&e.target.dataset.m;if(m)scMode(m)};
 let WH_SENDERS=null;
 async function whLoadSenders(){if(WH_SENDERS)return;try{const j=await (await fetch('/api/whippy',{cache:'no-store'})).json();WH_SENDERS=j.senders||[];}catch(e){WH_SENDERS=[]}
@@ -2623,6 +2651,37 @@ $('whPwGo').onclick=async()=>{const e=$('whPwErr');e.textContent='Checking…';t
 $('whPwIn').onkeydown=ev=>{if(ev.key==='Enter')$('whPwGo').click()};
 $('whAud').onchange=whRender;$('whMsg').oninput=whRender;
 document.querySelectorAll('.whtags button').forEach(b=>b.onclick=()=>{const t=$('whMsg'),p=t.selectionStart||t.value.length;t.value=t.value.slice(0,p)+b.dataset.t+t.value.slice(p);t.focus();whRender()});
+
+/* ---------- SIGN-IN SHEETS (printable, one per site + shift) ---------- */
+async function ssRender(){
+  if(!C.loaded){$('ssPages').innerHTML='<div class="nhempty">Loading schedule…</div>';return}
+  const sun=addDays(C.we||weekEnd(today()),-6),day=addDays(sun,C.day),dn=DAYS[C.day];
+  const people=rowsF().filter(r=>!isOffDay(r,dn)).map(r=>({name:r.name,site:r.site,shift:r.shift,dept:r.dept,pos:r.pos,nh:false}));
+  if($('ssNh').checked){
+    if(!C.nhDay[day]){$('ssInfo').textContent='Loading new hires…';try{await scNhLoad(day)}catch(e){}}
+    const have=new Set(people.map(p=>p.name.toLowerCase()));
+    (C.nhDay[day]||[]).filter(n=>siteOkLoose('scSite',n.site)&&!have.has(n.name.toLowerCase())&&!/no show|dnr|bad bg|sent home/i.test(n.status)).forEach(n=>{
+      const e=C.nhEdit[n.id]||{};people.push({name:n.name,site:e.siteTitle||n.site||'Unassigned',shift:shiftOf(e.shift||String(n.shift||'').replace(/\s*Weekend$/i,'')),dept:e.dept||'(new hire)',pos:e.pos||'',nh:true})});
+  }
+  const G={};people.forEach(p=>{const k=p.site+'||'+p.shift;(G[k]=G[k]||[]).push(p)});
+  const keys=Object.keys(G).sort((a,b)=>{const[sa,ha]=a.split('||'),[sb,hb]=b.split('||');return siteNum(sa)-siteNum(sb)||sa.localeCompare(sb)||SHIFTS.indexOf(ha)-SHIFTS.indexOf(hb)});
+  const blank=Math.max(0,Math.min(40,+$('ssBlank').value||0)),lunch=$('ssLunch').checked,badge=$('ssBadge').checked,co=$('ssCo').value.trim();
+  const dateTxt=new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
+  const cols=`<tr><th class="n">#</th><th>Name</th><th>Department / Position</th>${badge?'<th>Badge #</th>':''}<th>Time In</th>${lunch?'<th>Lunch Out</th><th>Lunch In</th>':''}<th>Time Out</th><th class="sig">Signature</th></tr>`;
+  const empties=(lunch?2:0)+(badge?1:0);
+  $('ssPages').innerHTML=keys.length?keys.map(k=>{const[site,shift]=k.split('||');const list=G[k].sort((a,b)=>a.dept.localeCompare(b.dept)||a.name.localeCompare(b.name));
+    let i=0,lastDept=null,body='';
+    list.forEach(p=>{if(p.dept!==lastDept){lastDept=p.dept;body+=`<tr class="dept"><td colspan="${7+empties}">${esc(p.dept==='(none)'?'No department':p.dept)}</td></tr>`}
+      i++;body+=`<tr><td class="n">${i}</td><td class="nm">${esc(p.name)}${p.nh?' <span class="nhb">NEW</span>':''}</td><td class="dp">${esc([p.dept==='(none)'||p.dept==='(new hire)'?'':p.dept,p.pos&&p.pos!=='(none)'?p.pos:''].filter(Boolean).join(' / '))}</td>${badge?'<td></td>':''}<td></td>${lunch?'<td></td><td></td>':''}<td></td><td></td></tr>`});
+    if(blank){body+=`<tr class="dept"><td colspan="${7+empties}">Walk-ins / not listed</td></tr>`;for(let b=0;b<blank;b++){i++;body+=`<tr><td class="n">${i}</td><td></td><td></td>${badge?'<td></td>':''}<td></td>${lunch?'<td></td><td></td>':''}<td></td><td></td></tr>`}}
+    return `<div class="sspage"><div class="sshead"><div><div class="sst">DAILY SIGN-IN SHEET</div><div class="sss">${esc(site)} · <b>${esc(shift)} shift</b></div></div><div class="ssr"><div><b>${dateTxt}</b></div><div>${list.length} scheduled${list.filter(p=>p.nh).length?' · '+list.filter(p=>p.nh).length+' new':''}</div>${co?`<div class="ssco">${esc(co)}</div>`:''}</div></div>
+      <table class="sstab">${cols}${body}</table>
+      <div class="ssfoot"><span>Supervisor: ______________________________</span><span>Signature: ______________________________</span><span>Total present: _______</span></div></div>`}).join(''):'<div class="nhempty">Nobody scheduled for this day with these filters.</div>';
+  $('ssInfo').textContent=keys.length?`${keys.length} sheet${keys.length>1?'s':''} · ${people.length} people · ${dateTxt}`:'';
+}
+$('ssPrint').onclick=async()=>{await ssRender();document.body.classList.add('print-ss');setTimeout(()=>{window.print();},150)};
+window.addEventListener('afterprint',()=>document.body.classList.remove('print-ss'));
+['ssNh','ssBlank','ssLunch','ssBadge','ssCo'].forEach(id=>$(id).addEventListener(id==='ssCo'||id==='ssBlank'?'input':'change',()=>ssRender()));
 
 window.SCHTAB={show:()=>{if(!C.loaded&&!C.busy){render();load('schedulesheet')}else render()}};
 })();
