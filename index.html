@@ -574,12 +574,12 @@ body.embed header,body.embed #mainTabs{display:none!important}
       <label>Category <select id="atCat"><option value="">All</option><option value="new">New hires (last 5 days)</option><option value="reg">Regular</option></select></label>
       <label>Search <input id="atQ" placeholder="Name…" style="padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:13px;width:140px"></label>
       <label><input type="checkbox" id="atOnlyPts"> Only people with points</label>
-      <label><input type="checkbox" id="atW2" checked> Only worked in last 2 weeks (+ new hires)</label>
+      <label><input type="checkbox" id="atW2" checked> Only people who punched in the last 2 weeks (+ new hires)</label>
     </div>
   </div>
   <div class="kpis" id="atKpis" style="margin-top:18px"></div>
   <div class="card" style="margin-top:18px"><h2>By day</h2><div class="scroll"><table id="atDays"></table></div></div>
-  <div class="card" style="margin-top:18px"><h2 id="atNewH">New hires — started in the last 5 days</h2><p class="sub">Matched by name to the SmartSuite New Hires list (start date in the last 5 days).</p><div class="scroll" style="max-height:520px"><table id="atNew"></table></div></div>
+  <div class="card" style="margin-top:18px"><h2 id="atNewH">New hires — started in the last 5 days</h2><p class="sub">Matched by name to the SmartSuite New Hires list: start date in the last 5 days, status STARTED or SCHEDULED TO START.</p><div class="scroll" style="max-height:520px"><table id="atNew"></table></div></div>
   <div class="card" style="margin-top:18px"><h2 id="atListH">Attendance by person</h2><p class="sub">✓ punched · <b style="color:var(--bad)">✗</b> missed (points) · OFF day off · <b style="color:#1e90ff">W</b> worked on a day off · … today, pending · — before start date</p><div class="scroll" style="max-height:760px"><table id="atList"></table></div></div>
 </div>
 <div id="viewPR" style="display:none"><iframe id="prFrame" title="UPS Punch Report"></iframe></div>
@@ -2596,23 +2596,23 @@ async function gs(action,extra){const c=conn();const r=await fetch(c.url+(c.url.
 async function load(){
   if(A.busy)return;A.busy=true;$('atLoad').disabled=true;
   if(!A.we)A.we=weekEnd(today());
-  const sun=addDays(A.we,-6),last=A.we<today()?A.we:today();
+  const sun=addDays(A.we,-6),last=A.we<today()?A.we:today(),from=addDays(sun,-7);
   const t0=Date.now(),tick=setInterval(()=>say(`⏳ Loading schedule, new hires and punches ${sun} → ${last}… ${Math.round((Date.now()-t0)/1000)}s`),1000);
   try{
-    const chunks=[];for(let d=sun;d<=last;d=addDays(d,3))chunks.push([d,addDays(d,2)<last?addDays(d,2):last]);
+    const chunks=[];for(let d=from;d<=last;d=addDays(d,3))chunks.push([d,addDays(d,2)<last?addDays(d,2):last]);
     const [sch,nh,...pp]=await Promise.all([gs('schedulesheet'),gs('newhires','&months=1'),...chunks.map(([s,e])=>fetch(`/api/punches?start=${s}&end=${e}`,{cache:'no-store'}).then(r=>r.json()))]);
     const H=sch.head,ix=n=>H.indexOf(n);
     A.sched=sch.rows.map(r=>({id:r[ix('RECORD ID')],name:String(r[ix('NAME')]||'').trim(),site:r[ix('SITE')]||'Unassigned',shift:shiftOf(r[ix('SHIFT')]),dept:r[ix('DEPARTMENT')]||'(none)',
       off:new Set(String(r[ix('DAYS OFF')]||'').split(/\s*,\s*/).filter(x=>DAYS.includes(x))),w2:r[ix('WORKED LAST 2 WKS')]==='Yes'})).filter(p=>p.name);
     A.nh=(nh.items||[]).map(x=>{const t=String(x.title||''),m=t.match(/^(Site\s+[\d.]+\s*-\s*.+?)\s*-\s/);const v=x.s87d5a2ff3;const d=v&&(v.date||(v.from_date&&v.from_date.date));
-      return {name:m?t.slice(m[0].length).trim():t.replace(/^\s*-\s*/,'').trim(),site:m?m[1].trim():'',start:d?String(d).slice(0,10):'',status:x.status&&x.status.value||''}}).filter(n=>n.name&&n.start);
+      return {name:m?t.slice(m[0].length).trim():t.replace(/^\s*-\s*/,'').trim(),site:m?m[1].trim():'',start:d?String(d).slice(0,10):'',status:x.status&&x.status.value||''}}).filter(n=>n.name&&n.start&&(n.status==='complete'||n.status==='uSp4s')); // STARTED or still SCHEDULED TO START
     A.punch={};let np=0;
     pp.forEach(j=>{if(!j||!j.ok)return;const h=j.data.head,iN=h.indexOf('NAME'),iD=h.indexOf('DATE'),iI=h.indexOf('IN DATE'),iS=h.indexOf('SITE'),iT=h.indexOf('IN TIME'),iDp=h.indexOf('DEPARTMENT');
       j.data.rows.forEach(r=>{const d=String(r[iI]||r[iD]||'').slice(0,10);if(!d)return;np++;
         [keyA(r[iN]),keyB(r[iN])].forEach(k=>{if(!k)return;const o=A.punch[k]=A.punch[k]||{};(o[d]=o[d]||[]).push({t:r[iT],site:r[iS],dept:r[iDp]})})})});
     const bad=pp.filter(j=>!j||!j.ok).length;
     A.loaded=true;fill();render();
-    say(`✓ ${A.sched.length.toLocaleString()} on the schedule · ${np.toLocaleString()} punches ${sun} → ${last}${bad?` · <span style="color:var(--bad)">${bad} punch request(s) failed — some days may be incomplete</span>`:''}`);
+    say(`✓ ${A.sched.length.toLocaleString()} on the schedule · ${np.toLocaleString()} punches ${from} → ${last} (prior week used to tell who is active)${bad?` · <span style="color:var(--bad)">${bad} punch request(s) failed — some days may be incomplete</span>`:''}`);
   }catch(e){say('<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>')}
   finally{clearInterval(tick);A.busy=false;$('atLoad').disabled=false}
 }
@@ -2629,11 +2629,12 @@ function render(){
   const nhRecent=A.nh.filter(n=>n.start>=new5&&n.start<=td);
   const nhMap={};nhRecent.forEach(n=>{nhMap[keyA(n.name)]=n;nhMap[keyB(n.name)]=n});
   const q=A.q.toLowerCase(),pts=+A.pts||0;
-  let people=A.sched.map(p=>{const nh=nhMap[keyA(p.name)]||nhMap[keyB(p.name)];return {...p,nh,cat:nh?'new':'reg',pun:punchesOf(p.name)}});
+  const actFrom=addDays(A.we<td?A.we:td,-13),actTo=A.we<td?A.we:td;
+  let people=A.sched.map(p=>{const nh=nhMap[keyA(p.name)]||nhMap[keyB(p.name)],pun=punchesOf(p.name);return {...p,nh,cat:nh?'new':'reg',pun,active:Object.keys(pun).some(d=>d>=actFrom&&d<=actTo)}});
   // new hires (last 5 days) not on the schedule yet
   const onSch=new Set(people.map(p=>keyB(p.name)));
   nhRecent.filter(n=>!onSch.has(keyB(n.name))).forEach(n=>people.push({id:'',name:n.name,site:n.site||'Unassigned',shift:'(not on schedule)',dept:'(not on schedule)',off:new Set(),w2:true,nh:n,cat:'new',pun:punchesOf(n.name),notOnSch:true}));
-  people=people.filter(p=>(!A.site||siteNum(p.site)===siteNum(A.site)&&(p.site===A.site||p.notOnSch))&&(!A.shift||p.shift===A.shift)&&(!A.dept||p.dept===A.dept)&&(!A.cat||p.cat===A.cat)&&(!q||p.name.toLowerCase().includes(q))&&(!A.w2||p.w2||p.cat==='new'));
+  people=people.filter(p=>(!A.site||siteNum(p.site)===siteNum(A.site)&&(p.site===A.site||p.notOnSch))&&(!A.shift||p.shift===A.shift)&&(!A.dept||p.dept===A.dept)&&(!A.cat||p.cat===A.cat)&&(!q||p.name.toLowerCase().includes(q))&&(!A.w2||p.active||p.cat==='new'));
   // per person / per day status
   const dayTot=dates.map(()=>({sch:0,in:0,miss:0,off:0,wOff:0}));
   people.forEach(p=>{p.cells=dates.map((d,i)=>{const worked=!!p.pun[d],isOff=p.off.has(DAYS[i]),before=p.nh&&d<p.nh.start;let s;
