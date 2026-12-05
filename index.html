@@ -300,6 +300,11 @@ body.tab-we.welocked #weLock{display:block}
 #viewATT td.c,#viewATT th.c{text-align:center;padding:5px 6px}#viewATT .at-in{color:#2f7d0a;font-weight:700}#viewATT .at-miss{background:#fde8e8;color:var(--bad);font-weight:800}
 #viewATT .at-off{color:var(--mute);font-size:11px}#viewATT .at-woff{color:#1e90ff;font-weight:800}#viewATT .at-pending{color:var(--mute)}#viewATT .at-before{color:#c8ccd4}
 #viewATT .attoday{background:#f3fbe6}#viewATT .atmiss{color:var(--bad);font-weight:800}#viewATT .attag{font-size:10px;background:#84d61b;color:#1a1a1a;border-radius:4px;padding:1px 5px;margin-left:4px;font-weight:700}
+.sitechips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 4px}
+.sitechips .lbl{font-size:11px;font-weight:800;letter-spacing:.05em;color:var(--mute);margin-right:2px}
+.sitechips button{padding:5px 11px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12px;font-weight:700;cursor:pointer;line-height:1.2}
+.sitechips button:hover{border-color:var(--brand)}
+.sitechips button.on{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:inset 0 -2px 0 var(--accent)}
 #nhTip{position:fixed;pointer-events:none;background:#1d2025;color:#fff;font-size:12px;padding:8px 10px;border-radius:6px;display:none;z-index:20;line-height:1.55}
 body.embed header,body.embed #mainTabs{display:none!important}
 #viewST .kpis{margin:18px 0 0}
@@ -1501,6 +1506,35 @@ function restore(d,merge){
 /* Locked days off: Transfer never works Saturday (night), Sort never works Sunday (day) — applies whatever the Day Off column says */
 const lockedOff=(dept,day)=>{const d=String(dept||'').toLowerCase();return (/transfer/.test(d)&&/^sat/i.test(day))||(/\bsort\b/.test(d)&&/^sun/i.test(day))};
 const isOffDay=(p,day)=>p.off.has(day)||lockedOff(p.dept,day);
+/* ---------- shared site chips (like the Punch Board): ALL, or click to pick one or more sites ---------- */
+const SITESEL={};   // select id -> Set of chosen site values (empty = all)
+const siteNumG=x=>{const m=String(x).match(/([\d.]+)/);return m?parseFloat(m[1]):9999};
+function siteChipLabel(v){const m=String(v).match(/Site\s+([\d.]+)\s*-?\s*(.*)$/i);if(!m)return String(v);const n=m[1].replace(/\.0$/,'');let nm=m[2].trim();
+  nm=nm.replace(/^South New Jersey$/i,'SNJ').replace(/^North New Jersey$/i,'NNJ').replace(/^North Carolina$/i,'NC').replace(/^South Carolina$/i,'SC').replace(/^North Texas$/i,'NTX').replace(/^New York$/i,'NY');
+  return n+(nm?' '+(nm.length>12?nm.slice(0,11)+'…':nm):'')}
+function siteOk(id,site){const S=SITESEL[id];return !S||!S.size||S.has(site)}
+function siteOkLoose(id,site){const S=SITESEL[id];if(!S||!S.size)return true;if(S.has(site))return true;const n=siteNumG(site);return [...S].some(x=>siteNumG(x)===n&&/roadie/i.test(x)===/roadie/i.test(site))}
+function siteSelOne(id){const S=SITESEL[id];return S&&S.size===1?[...S][0]:''}
+function siteChipsBuild(sel){
+  const id=sel.id,S=SITESEL[id]=SITESEL[id]||new Set();
+  const opts=[...sel.options].map(o=>o.value).filter(v=>v);
+  [...S].forEach(v=>{if(!opts.includes(v))S.delete(v)});
+  let bar=document.getElementById(id+'Chips');
+  if(!bar){bar=document.createElement('div');bar.id=id+'Chips';bar.className='sitechips';
+    const host=sel.closest('label')||sel;host.style.display='none';
+    const row=host.closest('.nhf,.editbar,.card')||host.parentNode;
+    if(host.parentNode.classList&&host.parentNode.classList.contains('nhf')){host.parentNode.parentNode.insertBefore(bar,host.parentNode)}else host.parentNode.insertBefore(bar,host);
+    bar.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
+      if(v==='__all')S.clear();else if(S.has(v))S.delete(v);else S.add(v);
+      siteChipsPaint(sel);sel.value=S.size===1?[...S][0]:'';sel.dispatchEvent(new Event('change'))}}
+  bar.innerHTML='<span class="lbl">SITE</span><button data-v="__all">ALL</button>'+opts.map(v=>`<button data-v="${String(v).replace(/"/g,'&quot;')}" title="${String(v).replace(/"/g,'&quot;')}">${siteChipLabel(v).replace(/</g,'&lt;')}</button>`).join('');
+  siteChipsPaint(sel);
+}
+function siteChipsPaint(sel){const S=SITESEL[sel.id]||new Set(),bar=document.getElementById(sel.id+'Chips');if(!bar)return;
+  bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v==='__all'?!S.size:S.has(b.dataset.v)))}
+function siteChipsWatch(id){const sel=document.getElementById(id);if(!sel)return;
+  new MutationObserver(()=>siteChipsBuild(sel)).observe(sel,{childList:true});if(sel.options.length)siteChipsBuild(sel)}
+['nhSite','eoSite','qbSite','scSite','stSite','atSite'].forEach(siteChipsWatch);
 const WELOCK={get(){try{const o=JSON.parse(localStorage.getItem('we_lock')||'null');return o&&o.exp>Date.now()?o:null}catch(e){return null}},
   set(o){try{localStorage.setItem('we_lock',JSON.stringify(o))}catch(e){}},clear(){try{localStorage.removeItem('we_lock')}catch(e){}}};
 const weHdr=()=>{const o=WELOCK.get();return o?{'x-we-token':o.token}:{}};
@@ -1746,7 +1780,7 @@ function nhReqNorm(x){
   const days=[...new Set(dl.flat())].sort();
   return {date:d,week:d?weekEnd(d):'',site,shift:RQ_SHIFT[x.shift]||String(x.shift||''),total:Number(x.total)||0,days};
 }
-function nhReqRows(){return NH.req.filter(r=>r.week&&(!NH.site||siteNum(r.site)===siteNum(NH.site))&&(!NH.shift||r.shift===nhBaseShift(NH.shift)))}
+function nhReqRows(){return NH.req.filter(r=>r.week&&siteOkLoose('nhSite',r.site)&&(!NH.shift||r.shift===nhBaseShift(NH.shift)))}
 function nhReqStrip(el,weeks,gw,withStarted){
   if(!NH.req.length){el.innerHTML=NH.sample?'':'<div class="note">'+esc(NH.reqMsg||'Requests not loaded yet — click Sync from SmartSuite.')+'</div>';return}
   const rq={};nhReqRows().forEach(r=>{rq[r.week]=(rq[r.week]||0)+r.total});
@@ -1864,7 +1898,7 @@ function nhFill(){
   $('nhShift').innerHTML='<option value="">All shifts</option>'+shifts.map(x=>`<option>${esc(x)}</option>`).join('');
   $('nhSite').value=NH.site;$('nhShift').value=NH.shift;$('nhFrom').value=NH.from;$('nhTo').value=NH.to;
 }
-function nhRows(){return NH.rows.filter(r=>(!NH.site||r.site===NH.site)&&(!NH.shift||r.shift===NH.shift)&&(!NH.from||r.date>=NH.from)&&(!NH.to||r.date<=NH.to))}
+function nhRows(){return NH.rows.filter(r=>siteOk('nhSite',r.site)&&(!NH.shift||r.shift===NH.shift)&&(!NH.from||r.date>=NH.from)&&(!NH.to||r.date<=NH.to))}
 function cnt(rows){const c={Started:0,'No Show':0,Scheduled:0,Other:0};rows.forEach(r=>c[r.group]++);return c}
 
 /* ---- chart ---- */
@@ -1961,7 +1995,7 @@ function nhRender(){
   tbl($('nhTShift'),r=>r.shift,[...new Set(rows.map(r=>r.shift))].sort(),'Shift');
   // the list shows the whole past month (start dates from 1 month ago through today), whatever the chart date range
   const _m=new Date();_m.setMonth(_m.getMonth()-1);const _mFrom=_m.toLocaleDateString('en-CA'),_today=new Date().toLocaleDateString('en-CA');
-  nhList(NH.rows.filter(r=>(!NH.site||r.site===NH.site)&&(!NH.shift||r.shift===NH.shift)&&r.date>=_mFrom&&r.date<=_today));
+  nhList(NH.rows.filter(r=>siteOk('nhSite',r.site)&&(!NH.shift||r.shift===NH.shift)&&r.date>=_mFrom&&r.date<=_today));
 }
 
 
@@ -2082,7 +2116,7 @@ function fill(){
 }
 function rowsF(){
   const lastWe=weekEnd(today()),from=E.weeks?addDays(lastWe,-(E.weeks*7-1)):'';
-  return E.rows.filter(r=>(!E.site||r.site===E.site)&&(!E.line||r.line===E.line)&&(!E.shift||r.shift===E.shift)&&(!from||r.date>=from)&&r.date<=today());
+  return E.rows.filter(r=>siteOk('eoSite',r.site)&&(!E.line||r.line===E.line)&&(!E.shift||r.shift===E.shift)&&(!from||r.date>=from)&&r.date<=today());
 }
 function rq(r){if(E.meas==='start')return[r.sReq,r.sAct];if(E.meas==='full')return[r.fReq,r.fAct];if(E.meas==='plan')return[r.planHC,r.sAct||r.fAct];return r.sReq||r.sAct?[r.sReq,r.sAct]:[r.fReq,r.fAct]}
 function agg(rows){
@@ -2139,7 +2173,7 @@ const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function renderDays(){
   if(!E.wk)E.wk=weekEnd(today());$('eoWkWe').value=E.wk;
   const days=DOW.map((d,i)=>addDays(E.wk,i-6));
-  const rows=E.rows.filter(r=>(!E.site||r.site===E.site)&&(!E.line||r.line===E.line)&&(!E.shift||r.shift===E.shift)&&r.date>=days[0]&&r.date<=days[6]);
+  const rows=E.rows.filter(r=>siteOk('eoSite',r.site)&&(!E.line||r.line===E.line)&&(!E.shift||r.shift===E.shift)&&r.date>=days[0]&&r.date<=days[6]);
   const byD={};rows.forEach(r=>(byD[r.date]=byD[r.date]||[]).push(r));
   const A=days.map(d=>agg(byD[d]||[])),wk=agg(rows);
   $('eoWkH').textContent=`Week by Day — ${mdOf(days[0])} to ${mdOf(days[6])}`;
@@ -2225,9 +2259,9 @@ function renderQBR(){
   const inQ=E.rows.filter(r=>r.date>=s&&r.date<=e&&r.date<=today()),inP=E.rows.filter(r=>r.date>=ps&&r.date<=pe);
   const loadedFrom=E.rows.reduce((m,r)=>r.date<m?r.date:m,'9999');
   $('qbNote').textContent=(s<loadedFrom?`⚠ Data loaded only from ${loadedFrom} — click Pull ALL history for the full quarter. `:'')+(ps<loadedFrom?'Prior-quarter comparison may be partial.':'');
-  const list=QB.site?[QB.site]:sites;
+  const list=sites.filter(x=>siteOk('qbSite',x));
   let h='';
-  if(!QB.site&&sites.length>1){
+  if(list.length>1){
     const rowS=x=>{const g=agg(inQ.filter(r=>r.site===x)),v=g.pph&&g.plan?pct(g.pph,g.plan):null;return `<tr><td><b>${esc(x)}</b></td><td class="n">${g.days}</td><td class="n">${r1(g.avgAct)}</td><td class="n ${g.fill!=null&&g.fill<90?'rate-lo':''}">${g.fill==null?'—':g.fill+'%'}</td><td class="n">${Math.round(g.vol).toLocaleString()}</td><td class="n">${Math.round(g.hrs).toLocaleString()}</td><td class="n">${r1(g.pph)}</td><td class="n">${r1(g.plan)}</td><td class="n ${v!=null&&v<100?'rate-lo':''}">${v==null?'—':v+'%'}</td></tr>`};
     const t=agg(inQ),tv=t.pph&&t.plan?pct(t.pph,t.plan):null;
     h+=`<div class="card" style="margin-top:18px"><h3>All sites — ${qLabel(QB.q)}</h3><div class="scroll"><table><tr><th>Site</th><th class="n">Report days</th><th class="n">Actual / day</th><th class="n">Fill</th><th class="n">Volume</th><th class="n">Actual hrs</th><th class="n">PPH</th><th class="n">Plan PPH</th><th class="n">vs Plan</th></tr>${sites.map(rowS).join('')}<tr style="background:var(--soft)"><td><b>ALL SITES</b></td><td class="n">${t.days}</td><td class="n">${r1(t.avgAct)}</td><td class="n">${t.fill==null?'—':t.fill+'%'}</td><td class="n">${Math.round(t.vol).toLocaleString()}</td><td class="n">${Math.round(t.hrs).toLocaleString()}</td><td class="n">${r1(t.pph)}</td><td class="n">${r1(t.plan)}</td><td class="n">${tv==null?'—':tv+'%'}</td></tr></table></div></div>`;
@@ -2239,13 +2273,14 @@ function qbExport(){
   if(!E.loaded)return;
   const[s,e]=qRange(QB.q),[ps,pe]=qRange(qPrev(QB.q));
   const inQ=E.rows.filter(r=>r.date>=s&&r.date<=e&&r.date<=today()),inP=E.rows.filter(r=>r.date>=ps&&r.date<=pe);
-  const sites=QB.site?[QB.site]:[...new Set(inQ.map(r=>r.site))].sort((a,b)=>siteNum(a)-siteNum(b)||a.localeCompare(b));
+  const sites=[...new Set(inQ.map(r=>r.site))].sort((a,b)=>siteNum(a)-siteNum(b)||a.localeCompare(b)).filter(x=>siteOk('qbSite',x));
   const cust=$('qbCust').value.trim(),by=$('qbBy').value.trim();
   const body=$('qbBody').cloneNode(true);
   // rebuild sections with export-width charts
   let secs=sites.map(x=>qbSection(x,inQ.filter(r=>r.site===x),inP.filter(r=>r.site===x),s,e,true)).join('');
-  const overview=(!QB.site&&sites.length>1)?'<div class="overview">'+(($('qbBody').querySelector('.card')||{outerHTML:''}).outerHTML)+'</div>':'';
-  const title=`${cust?cust+' ':''}Quarterly Business Review — ${QB.site||'All Sites'} — ${qLabel(QB.q)}`;
+  const overview=(sites.length>1)?'<div class="overview">'+(($('qbBody').querySelector('.card')||{outerHTML:''}).outerHTML)+'</div>':'';
+  const siteLbl=sites.length===1?sites[0]:(SITESEL.qbSite&&SITESEL.qbSite.size?sites.length+' Sites':'All Sites');
+  const title=`${cust?cust+' ':''}Quarterly Business Review — ${siteLbl} — ${qLabel(QB.q)}`;
   const css=`:root{--ink:#1d2025;--mute:#6b7280;--line:#e3e5ea;--soft:#f4f5f7;--bad:#d64545;--brand:#2b2f36;--accent:#84d61b}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--soft)}
 header{background:var(--brand);color:#fff;padding:22px 32px;border-bottom:5px solid var(--accent)}header h1{margin:0;font-size:22px}header .m{color:#d6dae0;font-size:13px;margin-top:4px}
@@ -2266,7 +2301,7 @@ footer{color:var(--mute);font-size:11.5px;text-align:center;padding:16px}
 <p class="sub" style="margin-top:22px">Fill rate counts only reports with both a requested and an actual headcount. PPH = volume ÷ actual hours; plan PPH = planned volume ÷ planned hours from the same reports. Weeks end Saturday.</p></main>
 <footer>${by?esc(by)+' · ':''}${esc(title)}</footer></body></html>`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
-  a.download=`QBR_${(QB.site||'All_Sites').replace(/[^A-Za-z0-9.]+/g,'_')}_${QB.q}.html`;a.click();
+  a.download=`QBR_${siteLbl.replace(/[^A-Za-z0-9.]+/g,'_')}_${QB.q}.html`;a.click();
 }
 $('qbQ').onchange=e=>{QB.q=e.target.value;renderQBR()};
 $('qbSite').onchange=e=>{QB.site=e.target.value;renderQBR()};
@@ -2409,7 +2444,7 @@ function fill(){
   opt('scDept','dept',C.dept,'All departments');opt('scPos','pos',C.pos,'All positions');opt('scRole','role',C.role,'All roles');
   opt('scShift','shift',C.shift,'All shifts',(a,b)=>{const i=SHIFTS.indexOf(a),j=SHIFTS.indexOf(b);return(i<0?9:i)-(j<0?9:j)||a.localeCompare(b)});
 }
-function rowsF(){const q=C.q.toLowerCase();return C.rows.filter(r=>(!C.site||r.site===C.site)&&(!C.dept||r.dept===C.dept)&&(!C.pos||r.pos===C.pos)&&(!C.role||r.role===C.role)&&(!C.shift||r.shift===C.shift)&&(!C.w2||r.w2)&&(!q||r.name.toLowerCase().includes(q)))}
+function rowsF(){const q=C.q.toLowerCase();return C.rows.filter(r=>siteOk('scSite',r.site)&&(!C.dept||r.dept===C.dept)&&(!C.pos||r.pos===C.pos)&&(!C.role||r.role===C.role)&&(!C.shift||r.shift===C.shift)&&(!C.w2||r.w2)&&(!q||r.name.toLowerCase().includes(q)))}
 function render(){
   if(!C.we)C.we=weekEnd(today());$('scWe').value=C.we;
   const sun=addDays(C.we,-6),dates=DAYS.map((d,i)=>addDays(sun,i));
@@ -2438,7 +2473,7 @@ function render(){
   // lists for the chosen day
   const dn=DAYS[C.day],srt=(a,b)=>SHIFTS.indexOf(a.shift)-SHIFTS.indexOf(b.shift)||siteNum(a.site)-siteNum(b.site)||a.dept.localeCompare(b.dept)||a.name.localeCompare(b.name);
   const on=rows.filter(r=>!isOffDay(r,dn)).sort(srt),off=rows.filter(r=>isOffDay(r,dn)).sort(srt);
-  const multiSite=!C.site&&new Set(rows.map(r=>r.site)).size>1;
+  const multiSite=new Set(rows.map(r=>r.site)).size>1;
   const tbl=list=>`<tr><th>Name</th><th>Shift</th>${multiSite?'<th>Site</th>':''}<th>Department</th><th>Position</th><th>Role</th><th>Days Off</th><th></th></tr>`+(list.length?list.map(r=>`<tr><td><b>${esc(r.name)}</b>${r.w2?'':' <span title="Not worked in last 2 weeks" style="color:var(--bad);font-size:11px">•</span>'}</td><td>${esc(r.shift)}</td>${multiSite?`<td>${esc(r.site.replace(/^Site\s+/,''))}</td>`:''}<td>${esc(r.dept)}</td><td>${esc(r.pos)}</td><td>${esc(r.role)}</td><td style="color:var(--mute)">${esc(r.offTxt||'—')}${lockedOff(r.dept,dn)?' <span title="Locked day off" style="color:#ff7a00;font-weight:700">🔒 '+(/sat/i.test(dn)?'Transfer – no Saturday':'Sort – no Sunday')+'</span>':''}</td><td><button class="sec scedbtn" data-id="${esc(r.id)}" title="Edit in SmartSuite">✎ Edit</button></td></tr>`).join(''):'<tr><td colspan="8" style="color:var(--mute)">Nobody</td></tr>');
   const lbl=`${dn} ${dates[C.day].slice(5,7)}/${dates[C.day].slice(8)}`;
   $('scInH').textContent=`Scheduled ${lbl} (${on.length})`;$('scOffH').textContent=`Off ${lbl} (${off.length})`;
@@ -2506,7 +2541,7 @@ async function scNhLoad(day,force){
   }catch(e){$('scNhBody').innerHTML='<div class="nhempty" style="color:var(--bad)">✗ '+esc(e.message)+'</div>'}
 }
 function scNhRender(day){
-  const list=(C.nhDay[day]||[]).filter(n=>!C.site||siteNum(n.site)===siteNum(C.site)).sort((a,b)=>siteNum(a.site)-siteNum(b.site)||a.name.localeCompare(b.name));
+  const list=(C.nhDay[day]||[]).filter(n=>siteOkLoose('scSite',n.site)).sort((a,b)=>siteNum(a.site)-siteNum(b.site)||a.name.localeCompare(b.name));
   $('scNhH').textContent=`New hires starting ${DAYS[new Date(day+'T12:00:00Z').getUTCDay()]} ${day.slice(5).replace('-','/')} (${list.length})`;
   if(!list.length){$('scNhBody').innerHTML='<div class="nhempty">No new hires in SmartSuite with this start date'+(C.site?' for this site':'')+'.</div>';return}
   const onSch=n=>C.rows.find(r=>r.name.toLowerCase()===n.name.toLowerCase());
@@ -2632,7 +2667,7 @@ function fill(){
   opt('stShift','shift',T.shift,'All shifts');opt('stDept','dept',T.dept,'All departments');opt('stStat','stat',T.stat,'All statuses');
   $('stFrom').value=T.from;$('stTo').value=T.to;
 }
-function rowsF(){const q=T.q.toLowerCase();return T.rows.filter(r=>(!T.site||r.site===T.site)&&(!T.shift||r.shift===T.shift)&&(!T.dept||r.dept.split(', ').includes(T.dept))&&(!T.stat||r.stat===T.stat)&&(!T.from||r.date>=T.from)&&(!T.to||r.date<=T.to)&&(!q||(r.site+' '+r.dept+' '+r.notes+' '+r.pos).toLowerCase().includes(q)))}
+function rowsF(){const q=T.q.toLowerCase();return T.rows.filter(r=>siteOk('stSite',r.site)&&(!T.shift||r.shift===T.shift)&&(!T.dept||r.dept.split(', ').includes(T.dept))&&(!T.stat||r.stat===T.stat)&&(!T.from||r.date>=T.from)&&(!T.to||r.date<=T.to)&&(!q||(r.site+' '+r.dept+' '+r.notes+' '+r.pos).toLowerCase().includes(q)))}
 function pill(s){return `<span class="pill" style="background:${SC[s]||'#8a8f98'}">${esc(s)}</span>`}
 function render(){
   if(!T.loaded){['stKpis','stDays','stDet'].forEach(i=>$(i).innerHTML='');return}
@@ -2721,7 +2756,7 @@ function render(){
   // new hires (last 5 days) not on the schedule yet
   const onSch=new Set(people.map(p=>keyB(p.name)));
   nhRecent.filter(n=>!onSch.has(keyB(n.name))).forEach(n=>people.push({id:'',name:n.name,site:n.site||'Unassigned',shift:'(not on schedule)',dept:'(not on schedule)',off:new Set(),w2:true,nh:n,cat:'new',pun:punchesOf(n.name),notOnSch:true}));
-  people=people.filter(p=>(!A.site||siteNum(p.site)===siteNum(A.site)&&(p.site===A.site||p.notOnSch))&&(!A.shift||p.shift===A.shift)&&(!A.dept||p.dept===A.dept)&&(!A.cat||p.cat===A.cat)&&(!q||p.name.toLowerCase().includes(q))&&(!A.w2||p.active||p.cat==='new'));
+  people=people.filter(p=>(p.notOnSch?siteOkLoose('atSite',p.site):siteOk('atSite',p.site))&&(!A.shift||p.shift===A.shift)&&(!A.dept||p.dept===A.dept)&&(!A.cat||p.cat===A.cat)&&(!q||p.name.toLowerCase().includes(q))&&(!A.w2||p.active||p.cat==='new'));
   // per person / per day status
   const dayTot=dates.map(()=>({sch:0,in:0,miss:0,off:0,wOff:0}));
   people.forEach(p=>{p.cells=dates.map((d,i)=>{const worked=!!p.pun[d],isOff=isOffDay(p,DAYS[i]),before=p.nh&&d<p.nh.start;let s;
