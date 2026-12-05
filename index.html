@@ -192,6 +192,13 @@ body:not(.tab-we) header>:not(h1){display:none!important}
 #viewEOS td.n,#viewEOS th.n{text-align:right}
 #viewEOS .rng button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 #viewEOS td.n{text-align:right}
+#viewSCH .eosub{display:flex;gap:6px;margin-bottom:12px}#viewSCH .eosub button{padding:8px 18px;font-weight:800;letter-spacing:.04em;background:#fff;border:1px solid var(--line);color:var(--ink)}
+#viewSCH .eosub button.on{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:inset 0 -3px 0 var(--accent)}
+#viewSCH .whgrid{display:grid;grid-template-columns:1.3fr 1fr;gap:22px}@media(max-width:800px){#viewSCH .whgrid{grid-template-columns:1fr}}
+#viewSCH .whl{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;margin-bottom:10px}
+#viewSCH .whl select,#viewSCH .whl input,#viewSCH .whl textarea{padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit}
+#viewSCH .whtags{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px}#viewSCH .whtags button{padding:3px 8px;font-size:11px}
+#viewSCH .whnames{display:flex;flex-wrap:wrap;gap:4px;max-height:220px;overflow:auto}#viewSCH .whnames span{background:#f4f5f7;border-radius:10px;padding:2px 8px;font-size:12px}
 #viewSCH .scedbtn{padding:3px 8px;font-size:11px}#viewSCH .scsave{background:var(--accent);border:0;color:#1a1a1a;font-weight:800}#viewSCH .scsave:disabled{opacity:.5}
 #viewSCH #scNhBody select{padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-size:12px;background:#fff;max-width:150px}
 #viewSCH .tag{font-size:10px;background:#ff7a00;color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px;font-weight:700}
@@ -495,6 +502,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
   </div>
 </div>
 <div id="viewSCH" style="display:none">
+  <div class="eosub" id="scModes"><button data-m="sched" class="on">SCHEDULE</button><button data-m="text">📱 TEXT (WHIPPY)</button></div>
   <div class="card">
     <h2>Schedule — Scheduled vs Off by Day</h2>
     <p class="sub">From the SmartSuite Schedule table, saved to the <b>SCHEDULE</b> tab of the uAttend Google Sheet. Everyone not Archived / DNR is counted as scheduled every day except the days in their <b>Day Off</b> column. 🔒 Locked: Transfer never works Saturday, Sort never works Sunday. Opens with what's saved in the Sheet; <b>Sync</b> pulls fresh from SmartSuite.</p>
@@ -517,6 +525,33 @@ body.embed header,body.embed #mainTabs{display:none!important}
       <span class="rng" id="scDays"></span>
     </div>
   </div>
+  <div id="scText" style="display:none">
+    <div class="card" style="margin-top:18px">
+      <h2>📱 Text the schedule — Whippy SMS</h2>
+      <p class="sub">Uses the filters above (site, department, position, role, shift, search, worked last 2 weeks). Pick who gets it, write the message and send it as one Whippy campaign. Phone numbers come from the SmartSuite Schedule table and are never shown on this page. Sending needs the W.E. Report password.</p>
+      <div class="whgrid">
+        <div>
+          <label class="whl">Who gets it
+            <select id="whAud"><option value="all">Everyone matching the filters</option><option value="on">Scheduled on the selected day</option><option value="off">Off on the selected day</option></select></label>
+          <div id="whDayNote" class="hint" style="margin:4px 0 10px"></div>
+          <label class="whl">From phone <select id="whFrom"><option value="">Loading senders…</option></select></label>
+          <label class="whl">Campaign title <input id="whTitle" placeholder="e.g. Sort schedule change Mon 12/07"></label>
+          <label class="whl">Message
+            <textarea id="whMsg" rows="6" placeholder="Hi {{full_name}}, …"></textarea></label>
+          <div class="whtags">Insert: <button class="sec" data-t="{{full_name}}">Name</button><button class="sec" data-t="{{custom_a}}">Site</button><button class="sec" data-t="{{custom_b}}">Shift</button><button class="sec" data-t="{{custom_c}}">Department</button><span id="whLen" class="hint"></span></div>
+        </div>
+        <div>
+          <div class="kpi" style="margin-bottom:10px"><div class="l">Recipients</div><div class="v" id="whCount">0</div><div class="s" id="whCountS">people matching</div></div>
+          <div class="hint" style="margin-bottom:4px">First 40 names:</div><div id="whNames" class="whnames"></div>
+          <div id="whPw" class="banner" style="display:none;margin-top:10px">🔒 Texting needs the W.E. Report password. <input type="password" id="whPwIn" placeholder="Password" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px;width:150px"> <button id="whPwGo" class="sec">Unlock</button> <span id="whPwErr" style="color:var(--bad)"></span></div>
+          <div class="editbar" style="margin-top:12px"><button id="whPrev" class="sec">Check phone numbers</button><button id="whSend" class="scsave">🚀 Send campaign</button></div>
+          <div id="whMsgOut" style="font-size:13px;margin-top:6px"></div>
+        </div>
+      </div>
+    </div>
+    <div id="whConfirm" class="scoverlay" style="display:none"><div class="scmodal" style="text-align:center"><div style="font-size:40px">⚠️</div><h2 style="margin:6px 0">Send this text?</h2><p id="whConfTxt" style="color:var(--mute)"></p><pre id="whConfMsg" style="white-space:pre-wrap;text-align:left;background:#f4f5f7;border-radius:8px;padding:10px;font-family:inherit;font-size:13px;max-height:200px;overflow:auto"></pre><div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="sec" id="whNo">Cancel</button><button class="scsave" id="whYes">🚀 Send</button></div></div></div>
+  </div>
+  <div id="scMain">
   <div class="kpis" id="scKpis" style="margin-top:18px"></div>
   <div class="card" style="margin-top:18px"><h2>Scheduled by Day &amp; Shift</h2><p class="sub">Click a day to see who's scheduled and who's off. Small number under each count = off.</p><div class="scroll"><table id="scGrid"></table></div>
     <div class="legend" id="scLeg" style="margin-top:12px"></div><div class="chwrap" id="scChart"></div></div>
@@ -529,6 +564,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
   <div class="grid">
     <div class="card"><h2 id="scInH">Scheduled</h2><div class="scroll" style="max-height:620px"><table id="scIn"></table></div></div>
     <div class="card"><h2 id="scOffH">Off</h2><div class="scroll" style="max-height:620px"><table id="scOff"></table></div></div>
+  </div>
   </div>
 </div>
 <div id="viewST" style="display:none">
@@ -2408,6 +2444,7 @@ function render(){
   $('scInH').textContent=`Scheduled ${lbl} (${on.length})`;$('scOffH').textContent=`Off ${lbl} (${off.length})`;
   $('scIn').innerHTML=tbl(on);$('scOff').innerHTML=tbl(off);
   document.querySelectorAll('#scIn .scedbtn,#scOff .scedbtn').forEach(b=>b.onclick=()=>scOpenEdit(b.dataset.id));
+  if(C.mode==='text'){whRender();return}
   if(C.nhDayCur!==dates[C.day]){C.nhDayCur=dates[C.day];scNhLoad(C.nhDayCur)}else if(C.nhDay[C.nhDayCur])scNhRender(C.nhDayCur);
   C.csv=[['Status','Date','Name','Shift','Site','Department','Position','Role','Days Off','Worked Last 2 Wks']].concat(on.map(r=>['SCHEDULED',dates[C.day],r.name,r.shift,r.site,r.dept,r.pos,r.role,r.offTxt,r.w2?'Yes':'No']),off.map(r=>['OFF',dates[C.day],r.name,r.shift,r.site,r.dept,r.pos,r.role,r.offTxt,r.w2?'Yes':'No']));
 }
@@ -2500,6 +2537,53 @@ async function scNhPush(){
 $('scNhPush').onclick=scNhPush;
 $('scNhReload').onclick=()=>scNhLoad(C.nhDayCur,true);
 $('scNhPw').querySelector('.scpwgo').onclick=async()=>{const b=$('scNhPw'),e=b.querySelector('.scpwerr');e.textContent='Checking…';try{await scUnlock(b.querySelector('.scpwin').value);b.style.display='none';e.textContent='';scNhPush()}catch(x){e.textContent=x.message}};
+
+/* ---------- TEXT (Whippy SMS) sub-tab ---------- */
+C.mode='sched';
+function scMode(m){C.mode=m;document.querySelectorAll('#scModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('scMain').style.display=m==='text'?'none':'';$('scText').style.display=m==='text'?'':'none';if(m==='text'){whLoadSenders();whRender()}else render()}
+$('scModes').onclick=e=>{const m=e.target.dataset&&e.target.dataset.m;if(m)scMode(m)};
+let WH_SENDERS=null;
+async function whLoadSenders(){if(WH_SENDERS)return;try{const j=await (await fetch('/api/whippy',{cache:'no-store'})).json();WH_SENDERS=j.senders||[];}catch(e){WH_SENDERS=[]}
+  $('whFrom').innerHTML=WH_SENDERS.length?'<option value="">Pick the sending phone…</option>'+WH_SENDERS.map(s=>`<option value="${esc(s.number)}">${esc(s.name)} (${esc(s.number)})</option>`).join(''):'<option value="">No Whippy senders set up</option>';whAutoFrom()}
+function whAutoFrom(){if(!WH_SENDERS||!C.site||$('whFrom').value)return;const n=String(siteNum(C.site)).replace(/\.0$/,''),rd=/roadie/i.test(C.site)||n==='101.5';
+  const s=WH_SENDERS.find(x=>rd?/ROADIE/i.test(x.name):(x.name.match(/(\d+)$/)||[])[1]===n.padStart(2,'0'));if(s)$('whFrom').value=s.number}
+function whRecips(){
+  if(!C.we)return[];const sun=addDays(C.we,-6),dn=DAYS[C.day],a=$('whAud').value;
+  return rowsF().filter(r=>a==='all'||(a==='on'?!isOffDay(r,dn):isOffDay(r,dn)));
+}
+function whRender(){
+  if(!C.loaded){$('whCount').textContent='…';return}
+  const sun=addDays(C.we||weekEnd(today()),-6),d=addDays(sun,C.day);
+  $('whDayNote').textContent=$('whAud').value==='all'?'':`Selected day: ${DAYS[C.day]} ${d.slice(5).replace('-','/')} (change it with the day buttons above)`;
+  const r=whRecips();$('whCount').textContent=r.length.toLocaleString();$('whCountS').textContent='people matching (phones checked when you send)';
+  $('whNames').innerHTML=r.slice(0,40).map(p=>`<span>${esc(p.name)}</span>`).join('')+(r.length>40?`<span class="hint">+ ${r.length-40} more</span>`:'');
+  const m=$('whMsg').value;$('whLen').textContent=m?` ${m.length} chars · ~${Math.max(1,Math.ceil(m.length/153))} text${m.length>160?'s':''} each`:'';whAutoFrom();
+}
+async function whCall(preview){
+  const r=whRecips(),o=$('whMsgOut');if(!r.length){o.innerHTML='<span style="color:var(--bad)">Nobody matches.</span>';return null}
+  if(!WELOCK.get()){$('whPw').style.display='';$('whPwIn').focus();return null}
+  const body={ids:r.map(p=>p.id).filter(Boolean),from:$('whFrom').value,body:$('whMsg').value,title:$('whTitle').value,preview};
+  const res=await fetch('/api/whippy',{method:'POST',headers:{'content-type':'application/json',...weHdr()},body:JSON.stringify(body)});
+  const j=await res.json().catch(()=>({error:'bad reply'}));if(res.status===401){WELOCK.clear();$('whPw').style.display='';return null}return j;
+}
+$('whPrev').onclick=async()=>{const o=$('whMsgOut');o.textContent='⏳ Checking phone numbers…';try{const j=await whCall(true);if(!j){o.textContent='';return}if(!j.ok)throw new Error(j.error);
+  o.innerHTML=`✓ ${j.recipients} will get the text · ${j.found-j.withPhone} have no phone in SmartSuite${j.noPhone.length?': '+j.noPhone.slice(0,15).map(esc).join(', ')+(j.noPhone.length>15?'…':''):''}`}catch(e){o.innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>'}};
+$('whSend').onclick=async()=>{const o=$('whMsgOut');
+  if(!$('whFrom').value){o.innerHTML='<span style="color:var(--bad)">Pick the From phone.</span>';return}
+  if(!$('whMsg').value.trim()){o.innerHTML='<span style="color:var(--bad)">Write the message.</span>';return}
+  o.textContent='⏳ Checking phone numbers…';let j;try{j=await whCall(true)}catch(e){o.innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>';return}
+  if(!j){o.textContent='';return}if(!j.ok){o.innerHTML='<span style="color:var(--bad)">✗ '+esc(j.error)+'</span>';return}
+  o.textContent='';$('whConfTxt').innerHTML=`Send to <b>${j.recipients}</b> people from <b>${esc($('whFrom').selectedOptions[0].text)}</b>?${j.found-j.withPhone?` (${j.found-j.withPhone} have no phone and will be skipped)`:''}`;
+  $('whConfMsg').textContent=$('whMsg').value;$('whConfirm').style.display='flex';};
+$('whNo').onclick=()=>$('whConfirm').style.display='none';
+$('whYes').onclick=async()=>{$('whConfirm').style.display='none';const o=$('whMsgOut');o.textContent='⏳ Sending through Whippy…';$('whSend').disabled=true;
+  try{const j=await whCall(false);if(!j){o.textContent='';return}if(!j.ok)throw new Error(j.error);o.innerHTML=`<b style="color:#2f7d0a">✓ Campaign sent from ${esc(j.from)} to ${j.recipients} people.</b>`}
+  catch(e){o.innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>'}finally{$('whSend').disabled=false}};
+$('whPwGo').onclick=async()=>{const e=$('whPwErr');e.textContent='Checking…';try{await scUnlock($('whPwIn').value);$('whPw').style.display='none';e.textContent='';$('whPwIn').value=''}catch(x){e.textContent=x.message}};
+$('whPwIn').onkeydown=ev=>{if(ev.key==='Enter')$('whPwGo').click()};
+$('whAud').onchange=whRender;$('whMsg').oninput=whRender;
+document.querySelectorAll('.whtags button').forEach(b=>b.onclick=()=>{const t=$('whMsg'),p=t.selectionStart||t.value.length;t.value=t.value.slice(0,p)+b.dataset.t+t.value.slice(p);t.focus();whRender()});
 
 window.SCHTAB={show:()=>{if(!C.loaded&&!C.busy){render();load('schedulesheet')}else render()}};
 })();
