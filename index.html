@@ -2014,6 +2014,10 @@ $('nhUrl').onchange=()=>store.set('nhUrl',$('nhUrl').value.trim());
 $('nhTokIn').onchange=()=>store.set('nhTok',$('nhTokIn').value.trim());
 /* ---------- New Hire list: edit status, push to SmartSuite ---------- */
 const NH_EDIT={};   // id -> new status value
+// status colors: [background, text]
+const NH_STC={uSp4s:['#eef0f3','#4b5563'],complete:['#dcf5e3','#1f7a3a'],ready_for_review:['#fff1e0','#c25e00'],JAK5w:['#ffe2c4','#a84d00'],'5QZkV':['#ffd6d6','#b42318'],
+  cu3Pl:['#f8c9c9','#8f1d1d'],FB983:['#ffe9d6','#b45309'],eFl2q:['#e3f1ff','#0b63c9'],'e1314c5a-6847-49f2-a2fa-9219f4356bd2':['#dbeafe','#1e40af'],A8XvB:['#ede9fe','#5b21b6'],wms09:['#2b2f36','#ffffff'],zYFmY:['#fde68a','#7c4a03']};
+const nhStStyle=v=>{const c=NH_STC[v];return c?`background:${c[0]};color:${c[1]};border-color:${c[1]}55;font-weight:700`:''};
 function nhList(rows){
   const stOpts=Object.entries(NH_MAPS.status);
   const sf=$('nhStF'),cur=sf.value;
@@ -2023,9 +2027,9 @@ function nhList(rows){
   const det=list.slice(0,4000);
   $('nhDetSub').textContent=`Past month (start dates from 1 month ago through today): showing ${det.length} of ${list.length}${list.length!==rows.length?' (filtered from '+rows.length+')':''}, newest first. Site and shift filters apply. Change a Status, then Save to SmartSuite.`;
   $('nhTDet').innerHTML='<tr><th>Start date</th><th>Site</th><th>Shift</th><th>Name</th><th>Type</th><th>Status</th></tr>'+det.map(r=>{const ed=r.id&&NH_EDIT[r.id]!==undefined,val=ed?NH_EDIT[r.id]:r.stv;
-    const sel=r.id?`<select class="nhst" data-id="${esc(r.id)}" data-orig="${esc(r.stv)}">${stOpts.some(([v])=>v===r.stv)?'':`<option value="${esc(r.stv)}">${esc(r.status||'(blank)')}</option>`}${stOpts.map(([v,l])=>`<option value="${v}" ${v===val?'selected':''}>${esc(l)}</option>`).join('')}</select>`:esc(r.status);
+    const sel=r.id?`<select class="nhst" data-id="${esc(r.id)}" data-orig="${esc(r.stv)}" style="${nhStStyle(val)}">${stOpts.some(([v])=>v===r.stv)?'':`<option value="${esc(r.stv)}">${esc(r.status||'(blank)')}</option>`}${stOpts.map(([v,l])=>`<option value="${v}" ${v===val?'selected':''} style="${nhStStyle(v)}">${esc(l)}</option>`).join('')}</select>`:esc(r.status);
     return `<tr${ed?' class="nhdirty"':''}><td>${r.date}</td><td>${esc(r.site)}</td><td>${esc(r.shift)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.type)}</td><td>${sel}</td></tr>`}).join('');
-  $('nhTDet').querySelectorAll('select.nhst').forEach(x=>x.onchange=()=>{if(x.value===x.dataset.orig)delete NH_EDIT[x.dataset.id];else NH_EDIT[x.dataset.id]=x.value;x.closest('tr').classList.toggle('nhdirty',NH_EDIT[x.dataset.id]!==undefined);nhDirty()});
+  $('nhTDet').querySelectorAll('select.nhst').forEach(x=>x.onchange=()=>{x.style.cssText=nhStStyle(x.value);if(x.value===x.dataset.orig)delete NH_EDIT[x.dataset.id];else NH_EDIT[x.dataset.id]=x.value;x.closest('tr').classList.toggle('nhdirty',NH_EDIT[x.dataset.id]!==undefined);nhDirty()});
   nhDirty();
 }
 function nhDirty(){const n=Object.keys(NH_EDIT).length;$('nhSave').disabled=!n;$('nhUndo').disabled=!n;$('nhSave').textContent=n?`💾 Save ${n} change${n>1?'s':''} to SmartSuite`:'💾 Save to SmartSuite'}
