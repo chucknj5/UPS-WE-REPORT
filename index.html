@@ -260,6 +260,39 @@ body.tab-we.welocked #weLock{display:block}
 #weLock input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:15px;margin:12px 0}
 #weLock button{width:100%;padding:10px;font-size:14px}
 #weLock .err{color:var(--bad);font-size:13px;min-height:18px}
+#viewATT .kpis{margin:18px 0 0}
+#viewATT .kpi .s{font-size:12px;color:var(--mute);margin-top:2px}
+#viewATT .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:18px;margin:18px 0}
+#viewATT .grid1{display:grid;grid-template-columns:1fr;gap:18px;margin:18px 0}
+#viewATT .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+#viewATT .card h2{margin:0 0 4px;font-size:15px}
+#viewATT p.sub{margin:0 0 12px;font-size:12px;color:var(--mute)}
+#viewATT .legend{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-bottom:10px}
+#viewATT .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+#viewATT .editbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+#viewATT .editbar button{background:var(--accent);border:0;color:#1a1a1a}
+#viewATT .editbar button.sec{background:#fff;border:1px solid var(--line);color:var(--ink)}
+#viewATT .nhf{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
+#viewATT .nhf select,#viewATT .nhf input[type=date]{padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:#fff;color:var(--ink)}
+#viewATT .nhf label{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+#viewATT .rng button{padding:6px 10px;font-size:12px}
+#viewATT .chwrap{overflow-x:auto}
+#viewATT .reqstrip{overflow-x:auto;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#viewATT .reqstrip h3{font-size:12px;margin:0 0 6px;color:var(--mute);font-weight:600;text-transform:uppercase}
+#viewATT .reqstrip table{font-size:12px;width:auto}
+#viewATT .reqstrip th{background:#fff;color:var(--ink);border:0;border-bottom:1px solid var(--line);text-transform:none;font-size:12px}
+#viewATT .reqstrip td{border:0;border-bottom:1px solid var(--line)}
+#viewATT .setup input{padding:7px 9px;border:1px solid var(--line);border-radius:6px;width:100%;max-width:620px;font-size:12px;margin:4px 0 10px;display:block}
+#viewATT .banner{background:#eefbdc;border:1px solid #c8ec95;color:#3d6b00;padding:8px 12px;border-radius:8px;font-size:12px;margin-top:8px}
+#viewATT .note{font-size:12px;color:var(--mute);margin-top:10px}
+#viewATT .nhempty{padding:36px;text-align:center;color:var(--mute);font-size:14px}
+#viewATT .rate-lo{color:var(--bad);font-weight:700}
+#viewATT td.n,#viewATT th.n{text-align:right}
+#viewATT tr.nhdirty td{background:#fff3e6}#viewATT select.nhst{padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-size:12px;background:#fff}
+#viewATT #nhSave{background:var(--accent);border:0;color:#1a1a1a;font-weight:700}#viewATT #nhSave:disabled{opacity:.5}
+#viewATT td.c,#viewATT th.c{text-align:center;padding:5px 6px}#viewATT .at-in{color:#2f7d0a;font-weight:700}#viewATT .at-miss{background:#fde8e8;color:var(--bad);font-weight:800}
+#viewATT .at-off{color:var(--mute);font-size:11px}#viewATT .at-woff{color:#1e90ff;font-weight:800}#viewATT .at-pending{color:var(--mute)}#viewATT .at-before{color:#c8ccd4}
+#viewATT .attoday{background:#f3fbe6}#viewATT .atmiss{color:var(--bad);font-weight:800}#viewATT .attag{font-size:10px;background:#84d61b;color:#1a1a1a;border-radius:4px;padding:1px 5px;margin-left:4px;font-weight:700}
 #nhTip{position:fixed;pointer-events:none;background:#1d2025;color:#fff;font-size:12px;padding:8px 10px;border-radius:6px;display:none;z-index:20;line-height:1.55}
 body.embed header,body.embed #mainTabs{display:none!important}
 #viewST .kpis{margin:18px 0 0}
@@ -316,7 +349,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
   <button id="btnClear">CLEAR</button>
   <button class="pri" id="btnXlsx">EXPORT EXCEL</button>
 </header>
-<nav id="mainTabs"><button data-t="pr" class="on">PUNCH REPORT</button><button data-t="nh">NEW HIRES</button><button data-t="eos">EOS REPORT</button><button data-t="sch">SCHEDULE</button><button data-t="st">START TIMES</button><button data-t="we">W.E. REPORT</button></nav>
+<nav id="mainTabs"><button data-t="pr" class="on">PUNCH REPORT</button><button data-t="nh">NEW HIRES</button><button data-t="att">ATTENDANCE</button><button data-t="eos">EOS REPORT</button><button data-t="sch">SCHEDULE</button><button data-t="st">START TIMES</button><button data-t="we">W.E. REPORT</button></nav>
 <main>
   <div id="weLock"><div style="font-size:34px">🔒</div><h2 style="margin:6px 0 2px">W.E. REPORT IS LOCKED</h2><div class="hint">Enter the password. It stays unlocked on this computer for 12 hours.</div>
     <form id="weLockF"><input type="password" id="weLockPw" placeholder="Password" autocomplete="current-password"><button class="pri" type="submit">UNLOCK</button></form><div class="err" id="weLockErr"></div></div>
@@ -523,6 +556,31 @@ body.embed header,body.embed #mainTabs{display:none!important}
   <div class="kpis" id="stKpis" style="margin-top:18px"></div>
   <div class="card" style="margin-top:18px"><h2>By Day</h2><div class="scroll"><table id="stDays"></table></div></div>
   <div class="card" style="margin-top:18px"><h2 id="stDetH">Start Times</h2><div class="scroll" style="max-height:680px"><table id="stDet"></table></div></div>
+</div>
+<div id="viewATT" style="display:none">
+  <div class="card">
+    <h2>Attendance — Punches vs Schedule</h2>
+    <p class="sub">Each day, everyone on the SmartSuite Schedule who isn't off that day should have a uAttend punch. No punch = a missed day and points. Today is shown as <i>pending</i> (shifts may not have started) and never gets points. New hires whose start date is in the last 5 days get their own category.</p>
+    <div class="editbar">
+      <button id="atLoad">⟳ Load punches &amp; schedule</button><button id="atCsv" class="sec">Export CSV</button>
+      <span id="atStatus" style="font-size:13px;color:var(--mute)"></span>
+    </div>
+    <div class="nhf">
+      <label>Week ending (Sat) <input type="date" id="atWe"></label>
+      <label>Points per missed day <input type="number" id="atPts" value="1" min="0" step="0.5" style="width:70px;padding:7px 9px;border:1px solid var(--line);border-radius:6px"></label>
+      <label>Site <select id="atSite"></select></label>
+      <label>Shift <select id="atShift"></select></label>
+      <label>Department <select id="atDept"></select></label>
+      <label>Category <select id="atCat"><option value="">All</option><option value="new">New hires (last 5 days)</option><option value="reg">Regular</option></select></label>
+      <label>Search <input id="atQ" placeholder="Name…" style="padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:13px;width:140px"></label>
+      <label><input type="checkbox" id="atOnlyPts"> Only people with points</label>
+      <label><input type="checkbox" id="atW2" checked> Only worked in last 2 weeks (+ new hires)</label>
+    </div>
+  </div>
+  <div class="kpis" id="atKpis" style="margin-top:18px"></div>
+  <div class="card" style="margin-top:18px"><h2>By day</h2><div class="scroll"><table id="atDays"></table></div></div>
+  <div class="card" style="margin-top:18px"><h2 id="atNewH">New hires — started in the last 5 days</h2><p class="sub">Matched by name to the SmartSuite New Hires list (start date in the last 5 days).</p><div class="scroll" style="max-height:520px"><table id="atNew"></table></div></div>
+  <div class="card" style="margin-top:18px"><h2 id="atListH">Attendance by person</h2><p class="sub">✓ punched · <b style="color:var(--bad)">✗</b> missed (points) · OFF day off · <b style="color:#1e90ff">W</b> worked on a day off · … today, pending · — before start date</p><div class="scroll" style="max-height:760px"><table id="atList"></table></div></div>
 </div>
 <div id="viewPR" style="display:none"><iframe id="prFrame" title="UPS Punch Report"></iframe></div>
 <div id="nhTip"></div>
@@ -2516,16 +2574,115 @@ $('stRng').onclick=e=>{const r=e.target.dataset&&e.target.dataset.r;if(!r)return
 window.STTAB={show:()=>{if(!T.loaded&&!T.busy){load('starttimessheet')}else render()}};
 })();
 
+/* ===================== ATTENDANCE TAB ===================== */
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store={get:k=>{try{return localStorage.getItem('we_'+k)}catch(e){return null}}};
+const EMB={url:'https://script.google.com/macros/s/AKfycbyyqUBJIC4iuC7MgxT9mBnMb3o9sAWy24vBNgn2t5UWNc5_Yk_ZHn6cN3Y4CGOS_2DtEw/exec',tok:'ups-K3XJWzFtm6iSQWjP8NhbqZm_'};
+const conn=()=>({url:store.get('nhUrl')||EMB.url,tok:store.get('nhTok')||EMB.tok});
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const A={sched:[],nh:[],punch:{},loaded:false,busy:false,we:'',site:'',shift:'',dept:'',cat:'',q:'',onlyPts:false,w2:true,pts:1};
+const addDays=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const weekEnd=iso=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+(6-d.getUTCDay()+7)%7);return d.toISOString().slice(0,10)};
+const today=()=>new Date().toLocaleDateString('en-CA');
+const siteNum=x=>{const m=String(x).match(/([\d.]+)/);return m?parseFloat(m[1]):9999};
+const norm=s=>String(s||'').toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+const keyA=s=>norm(s).replace(/ /g,'');                                   // "first middle last"
+const keyB=s=>{const p=norm(s).split(' ');return p.length>1?p[0]+p[p.length-1]:p[0]||''}; // first + last only
+const shiftOf=s=>{s=String(s||'').trim();if(!s)return'(no shift)';const u=s.toUpperCase();return u==='AM'?'AM':u==='PM'?'PM':u==='MID'?'MID':u==='HUB'?'Hub':s};
+function say(t){$('atStatus').innerHTML=t}
+async function gs(action,extra){const c=conn();const r=await fetch(c.url+(c.url.includes('?')?'&':'?')+'action='+action+(extra||'')+'&token='+encodeURIComponent(c.tok),{cache:'no-store'});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+async function load(){
+  if(A.busy)return;A.busy=true;$('atLoad').disabled=true;
+  if(!A.we)A.we=weekEnd(today());
+  const sun=addDays(A.we,-6),last=A.we<today()?A.we:today();
+  const t0=Date.now(),tick=setInterval(()=>say(`⏳ Loading schedule, new hires and punches ${sun} → ${last}… ${Math.round((Date.now()-t0)/1000)}s`),1000);
+  try{
+    const chunks=[];for(let d=sun;d<=last;d=addDays(d,3))chunks.push([d,addDays(d,2)<last?addDays(d,2):last]);
+    const [sch,nh,...pp]=await Promise.all([gs('schedulesheet'),gs('newhires','&months=1'),...chunks.map(([s,e])=>fetch(`/api/punches?start=${s}&end=${e}`,{cache:'no-store'}).then(r=>r.json()))]);
+    const H=sch.head,ix=n=>H.indexOf(n);
+    A.sched=sch.rows.map(r=>({id:r[ix('RECORD ID')],name:String(r[ix('NAME')]||'').trim(),site:r[ix('SITE')]||'Unassigned',shift:shiftOf(r[ix('SHIFT')]),dept:r[ix('DEPARTMENT')]||'(none)',
+      off:new Set(String(r[ix('DAYS OFF')]||'').split(/\s*,\s*/).filter(x=>DAYS.includes(x))),w2:r[ix('WORKED LAST 2 WKS')]==='Yes'})).filter(p=>p.name);
+    A.nh=(nh.items||[]).map(x=>{const t=String(x.title||''),m=t.match(/^(Site\s+[\d.]+\s*-\s*.+?)\s*-\s/);const v=x.s87d5a2ff3;const d=v&&(v.date||(v.from_date&&v.from_date.date));
+      return {name:m?t.slice(m[0].length).trim():t.replace(/^\s*-\s*/,'').trim(),site:m?m[1].trim():'',start:d?String(d).slice(0,10):'',status:x.status&&x.status.value||''}}).filter(n=>n.name&&n.start);
+    A.punch={};let np=0;
+    pp.forEach(j=>{if(!j||!j.ok)return;const h=j.data.head,iN=h.indexOf('NAME'),iD=h.indexOf('DATE'),iI=h.indexOf('IN DATE'),iS=h.indexOf('SITE'),iT=h.indexOf('IN TIME'),iDp=h.indexOf('DEPARTMENT');
+      j.data.rows.forEach(r=>{const d=String(r[iI]||r[iD]||'').slice(0,10);if(!d)return;np++;
+        [keyA(r[iN]),keyB(r[iN])].forEach(k=>{if(!k)return;const o=A.punch[k]=A.punch[k]||{};(o[d]=o[d]||[]).push({t:r[iT],site:r[iS],dept:r[iDp]})})})});
+    const bad=pp.filter(j=>!j||!j.ok).length;
+    A.loaded=true;fill();render();
+    say(`✓ ${A.sched.length.toLocaleString()} on the schedule · ${np.toLocaleString()} punches ${sun} → ${last}${bad?` · <span style="color:var(--bad)">${bad} punch request(s) failed — some days may be incomplete</span>`:''}`);
+  }catch(e){say('<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>')}
+  finally{clearInterval(tick);A.busy=false;$('atLoad').disabled=false}
+}
+function fill(){
+  const opt=(id,vals,cur,all,sort)=>{$(id).innerHTML=`<option value="">${all}</option>`+[...new Set(vals)].sort(sort||((a,b)=>a.localeCompare(b))).map(v=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(v)}</option>`).join('')};
+  opt('atSite',A.sched.map(p=>p.site),A.site,'All sites',(a,b)=>siteNum(a)-siteNum(b)||a.localeCompare(b));
+  opt('atShift',A.sched.map(p=>p.shift),A.shift,'All shifts');opt('atDept',A.sched.map(p=>p.dept),A.dept,'All departments');
+}
+const punchesOf=name=>{const a=A.punch[keyA(name)],b=A.punch[keyB(name)];return a||b||{}};
+function render(){
+  if(!A.we)A.we=weekEnd(today());$('atWe').value=A.we;
+  if(!A.loaded){$('atList').innerHTML='';return}
+  const sun=addDays(A.we,-6),dates=DAYS.map((d,i)=>addDays(sun,i)),td=today(),new5=addDays(td,-5);
+  const nhRecent=A.nh.filter(n=>n.start>=new5&&n.start<=td);
+  const nhMap={};nhRecent.forEach(n=>{nhMap[keyA(n.name)]=n;nhMap[keyB(n.name)]=n});
+  const q=A.q.toLowerCase(),pts=+A.pts||0;
+  let people=A.sched.map(p=>{const nh=nhMap[keyA(p.name)]||nhMap[keyB(p.name)];return {...p,nh,cat:nh?'new':'reg',pun:punchesOf(p.name)}});
+  // new hires (last 5 days) not on the schedule yet
+  const onSch=new Set(people.map(p=>keyB(p.name)));
+  nhRecent.filter(n=>!onSch.has(keyB(n.name))).forEach(n=>people.push({id:'',name:n.name,site:n.site||'Unassigned',shift:'(not on schedule)',dept:'(not on schedule)',off:new Set(),w2:true,nh:n,cat:'new',pun:punchesOf(n.name),notOnSch:true}));
+  people=people.filter(p=>(!A.site||siteNum(p.site)===siteNum(A.site)&&(p.site===A.site||p.notOnSch))&&(!A.shift||p.shift===A.shift)&&(!A.dept||p.dept===A.dept)&&(!A.cat||p.cat===A.cat)&&(!q||p.name.toLowerCase().includes(q))&&(!A.w2||p.w2||p.cat==='new'));
+  // per person / per day status
+  const dayTot=dates.map(()=>({sch:0,in:0,miss:0,off:0,wOff:0}));
+  people.forEach(p=>{p.cells=dates.map((d,i)=>{const worked=!!p.pun[d],isOff=p.off.has(DAYS[i]),before=p.nh&&d<p.nh.start;let s;
+      if(d>td)s='future';else if(before)s='before';else if(p.notOnSch)s=worked?'in':(d===td?'pending':'none');
+      else if(isOff)s=worked?'woff':'off';else if(worked)s='in';else s=d===td?'pending':'miss';
+      const T=dayTot[i];if(s==='in'||s==='miss'||s==='pending'){if(!p.notOnSch)T.sch++}if(s==='in')T.in++;if(s==='miss')T.miss++;if(s==='off')T.off++;if(s==='woff')T.wOff++;return s});
+    p.miss=p.cells.filter(s=>s==='miss').length;p.points=p.miss*pts;p.inN=p.cells.filter(s=>s==='in'||s==='woff').length});
+  const shown=A.onlyPts?people.filter(p=>p.points>0):people;
+  const tot=dayTot.reduce((a,x)=>({sch:a.sch+x.sch,in:a.in+x.in,miss:a.miss+x.miss}),{sch:0,in:0,miss:0});
+  const past=tot.in+tot.miss;
+  $('atKpis').innerHTML=[['Attendance',past?Math.round(tot.in/past*1000)/10+'%':'—','punched ÷ scheduled (past days)'],['Missed days',tot.miss,'scheduled, no punch'],['People with points',people.filter(p=>p.points>0).length,`${pts} pt per missed day`],
+    ['Total points',people.reduce((a,p)=>a+p.points,0),'this week'],['New hires (5 days)',people.filter(p=>p.cat==='new').length,people.filter(p=>p.cat==='new'&&p.notOnSch).length+' not on schedule yet'],['People',people.length,'matching the filters']]
+    .map(x=>`<div class="kpi"><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="s">${x[2]}</div></div>`).join('');
+  const hdr=dates.map((d,i)=>`<th class="c${d===td?' attoday':''}">${DAYS[i].slice(0,3)} ${d.slice(5,7)}/${d.slice(8)}</th>`).join('');
+  $('atDays').innerHTML=`<tr><th></th>${hdr}</tr>`+[['Scheduled','sch'],['Punched','in'],['Missed','miss'],['Off','off'],['Worked on day off','wOff']].map(([l,k])=>`<tr><td><b>${l}</b></td>${dayTot.map((x,i)=>`<td class="c ${k==='miss'&&x[k]?'atmiss':''}">${dates[i]>td?'':x[k]}</td>`).join('')}</tr>`).join('')+
+    `<tr><td><b>Attendance %</b></td>${dayTot.map((x,i)=>{const p=x.in+x.miss;return `<td class="c">${dates[i]>=td||!p?'':Math.round(x.in/p*1000)/10+'%'}</td>`}).join('')}</tr>`;
+  const SYM={in:'✓',miss:'✗',off:'OFF',woff:'W',pending:'…',before:'—',future:'',none:''};
+  const row=p=>`<tr><td><b>${esc(p.name)}</b>${p.cat==='new'?` <span class="attag">NEW · started ${p.nh.start.slice(5).replace('-','/')}</span>`:''}${p.notOnSch?' <span class="attag" style="background:#a3a8b2">not on schedule</span>':''}</td><td>${esc(p.site.replace(/^Site\s+/,''))}</td><td>${esc(p.shift)}</td><td>${esc(p.dept)}</td>${p.cells.map((s,i)=>`<td class="c at-${s}${dates[i]===td?' attoday':''}">${SYM[s]}</td>`).join('')}<td class="c"><b>${p.miss||''}</b></td><td class="c ${p.points?'atmiss':''}"><b>${p.points||''}</b></td></tr>`;
+  const head=`<tr><th>Name</th><th>Site</th><th>Shift</th><th>Department</th>${hdr}<th class="c">Missed</th><th class="c">Points</th></tr>`;
+  const srt=(a,b)=>b.points-a.points||siteNum(a.site)-siteNum(b.site)||a.name.localeCompare(b.name);
+  const newOnes=shown.filter(p=>p.cat==='new').sort((a,b)=>b.nh.start.localeCompare(a.nh.start)||a.name.localeCompare(b.name));
+  $('atNewH').textContent=`New hires — started in the last 5 days (${newOnes.length})`;
+  $('atNew').innerHTML=head+(newOnes.length?newOnes.map(row).join(''):'<tr><td colspan="13" style="color:var(--mute)">None</td></tr>');
+  const list=shown.filter(p=>p.cat!=='new').sort(srt);
+  $('atListH').textContent=`Attendance by person — regular (${list.length})`;
+  $('atList').innerHTML=head+(list.length?list.slice(0,3000).map(row).join(''):'<tr><td colspan="13" style="color:var(--mute)">Nobody matches</td></tr>');
+  A.csv=[['Category','Name','Site','Shift','Department',...dates,'Missed','Points','Start date']].concat(shown.sort(srt).map(p=>[p.cat==='new'?'New hire (5 days)':'Regular',p.name,p.site,p.shift,p.dept,...p.cells.map(s=>({in:'PUNCHED',miss:'MISSED',off:'OFF',woff:'WORKED ON OFF DAY',pending:'PENDING',before:'',future:'',none:''}[s])),p.miss,p.points,p.nh?p.nh.start:'']));
+}
+$('atLoad').onclick=load;
+$('atCsv').onclick=()=>{if(!A.csv)return;const t=A.csv.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='Attendance_WE_'+A.we+'.csv';a.click()};
+$('atWe').onchange=e=>{A.we=e.target.value?weekEnd(e.target.value):weekEnd(today());A.loaded=false;load()};
+[['atSite','site'],['atShift','shift'],['atDept','dept'],['atCat','cat']].forEach(([id,k])=>$(id).onchange=e=>{A[k]=e.target.value;render()});
+$('atQ').oninput=e=>{A.q=e.target.value;render()};$('atPts').oninput=e=>{A.pts=e.target.value;render()};
+$('atOnlyPts').onchange=e=>{A.onlyPts=e.target.checked;render()};$('atW2').onchange=e=>{A.w2=e.target.checked;render()};
+window.ATTTAB={show:()=>{if(!A.loaded&&!A.busy){render();load()}else render()}};
+})();
+
 /* ---------- main tabs ---------- */
 (function(){
   const show=t=>{
-    document.body.classList.remove('tab-we','tab-nh','tab-pr','tab-eos','tab-sch','tab-st');document.body.classList.add('tab-'+t);
+    document.body.classList.remove('tab-we','tab-nh','tab-pr','tab-eos','tab-sch','tab-st','tab-att');document.body.classList.add('tab-'+t);
     document.getElementById('viewNH').style.display=t==='nh'?'':'none';
     document.getElementById('viewPR').style.display=t==='pr'?'':'none';
     document.getElementById('viewEOS').style.display=t==='eos'?'':'none';
     if(t==='eos'&&window.EOSTAB)EOSTAB.show();
     document.getElementById('viewSCH').style.display=t==='sch'?'':'none';
     if(t==='sch'&&window.SCHTAB)SCHTAB.show();
+    document.getElementById('viewATT').style.display=t==='att'?'':'none';
+    if(t==='att'&&window.ATTTAB)ATTTAB.show();
     document.getElementById('viewST').style.display=t==='st'?'':'none';
     if(t==='st'&&window.STTAB)STTAB.show();
     document.querySelectorAll('#mainTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
