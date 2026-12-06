@@ -316,6 +316,20 @@ body.tab-we.welocked #weLock{display:block}
 @media print{body.print-ss *{visibility:hidden}body.print-ss #ssPages,body.print-ss #ssPages *{visibility:visible}
   body.print-ss #ssPages{position:absolute;left:0;top:0;width:100%}body.print-ss .sspage{border:0;border-radius:0;margin:0;padding:0;page-break-after:always;break-after:page}
   body.print-ss .sspage:last-child{page-break-after:auto;break-after:auto}body.print-ss .sstab tr{page-break-inside:avoid}}
+#viewATT .eosub{display:flex;gap:6px;margin-bottom:12px}#viewATT .eosub button{padding:8px 18px;font-weight:800;letter-spacing:.04em;background:#fff;border:1px solid var(--line);color:var(--ink)}
+#viewATT .eosub button.on{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:inset 0 -3px 0 var(--accent)}
+#viewATT .scsave{background:var(--accent);border:0;color:#1a1a1a;font-weight:800}
+.pphead{margin:16px 0 4px}.pptitle{font-size:18px;font-weight:800}
+.ppcats{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;margin-top:10px}.ppcat{margin-top:0!important}.ppcat h3{margin:0 0 2px;font-size:15px}
+.ppmet{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:6px 0}.ppmet label{display:flex;flex-direction:column;font-size:11.5px;font-weight:700;gap:3px}
+.ppmet input{width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:6px}.ppvs{font-weight:800;font-size:13px;padding-bottom:6px}
+.pprate{display:flex;gap:6px;align-items:center;margin:8px 0}.pprate button{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:#fff;font-weight:800;font-size:14px;cursor:pointer;padding:0}
+.pprate button.on.r1{background:#b42318;color:#fff;border-color:#b42318}.pprate button.on.r2{background:#c2410c;color:#fff;border-color:#c2410c}.pprate button.on.r3{background:#e0a400;color:#fff;border-color:#e0a400}
+.pprate button.on.r4{background:#65a30d;color:#fff;border-color:#65a30d}.pprate button.on.r5{background:#1f7a3a;color:#fff;border-color:#1f7a3a}
+.ppl{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;margin-top:6px}.ppl textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px}
+.ppoverall{display:flex;align-items:center;gap:12px;margin-bottom:6px}.ppst{color:#fff;border-radius:12px;padding:3px 10px;font-size:12px;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media print{body.print-pp *{visibility:hidden}body.print-pp #ppPrintArea,body.print-pp #ppPrintArea *{visibility:visible}body.print-pp #ppPrintArea{position:absolute;left:0;top:0;width:100%}
+  body.print-pp .pprate button.on{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 #nhTip{position:fixed;pointer-events:none;background:#1d2025;color:#fff;font-size:12px;padding:8px 10px;border-radius:6px;display:none;z-index:20;line-height:1.55}
 body.embed header,body.embed #mainTabs{display:none!important}
 #viewST .kpis{margin:18px 0 0}
@@ -625,6 +639,8 @@ body.embed header,body.embed #mainTabs{display:none!important}
   <div class="card" style="margin-top:18px"><h2 id="stDetH">Start Times</h2><div class="scroll" style="max-height:680px"><table id="stDet"></table></div></div>
 </div>
 <div id="viewATT" style="display:none">
+  <div class="eosub" id="atModes"><button data-m="att" class="on">ATTENDANCE</button><button data-m="pip">PIP</button></div>
+  <div id="atMain">
   <div class="card">
     <h2>Attendance — Punches vs Schedule</h2>
     <p class="sub">🔒 Locked days off: <b>Transfer never works Saturday night</b> and <b>Sort never works Sunday day</b> — those count as off for everyone in those departments. Each day, everyone on the SmartSuite Schedule who isn't off that day should have a uAttend punch. No punch = a missed day and points. Today is shown as <i>pending</i> (shifts may not have started) and never gets points. New hires whose start date is in the last 5 days get their own category.</p>
@@ -648,6 +664,29 @@ body.embed header,body.embed #mainTabs{display:none!important}
   <div class="card" style="margin-top:18px"><h2>By day</h2><div class="scroll"><table id="atDays"></table></div></div>
   <div class="card" style="margin-top:18px"><h2 id="atNewH">New hires — started in the last 5 days</h2><p class="sub">Matched by name to the SmartSuite New Hires list: start date in the last 5 days, status STARTED or SCHEDULED TO START.</p><div class="scroll" style="max-height:520px"><table id="atNew"></table></div></div>
   <div class="card" style="margin-top:18px"><h2 id="atListH">Attendance by person</h2><p class="sub">✓ punched · <b style="color:var(--bad)">✗</b> missed (points) · OFF day off · <b style="color:#1e90ff">W</b> worked on a day off · … today, pending · — before start date</p><div class="scroll" style="max-height:760px"><table id="atList"></table></div></div>
+  </div>
+  <div id="atPip" style="display:none">
+    <div class="card">
+      <h2>PIP — Site Performance Review</h2>
+      <p class="sub">Rate a site for a week on Leadership, PPH, Staffing to Plan and Walkouts. PPH and fill rate fill in from the EOS reports; attendance % from this tab when loaded. Saved to the <b>PIP</b> tab of the uAttend Google Sheet — pick a site to pull up its reviews. Saving and loading need the W.E. Report password.</p>
+      <div class="nhf">
+        <label>Site <select id="ppSite"><option value="">Pick a site…</option></select></label>
+        <label>Week ending (Sat) <input type="date" id="ppWe"></label>
+        <label>Reviewer <input id="ppBy" style="padding:7px 9px;border:1px solid var(--line);border-radius:6px;width:160px"></label>
+      </div>
+      <div class="editbar"><button id="ppPull" class="sec">⟳ Pull EOS numbers</button><button id="ppSave" class="scsave">💾 Save to Google Sheets</button><button id="ppNew" class="sec">New review</button><button id="ppPrint" class="sec">🖨 Print</button><span id="ppMsg" style="font-size:12px"></span></div>
+      <div id="ppPw" class="banner" style="display:none;margin-top:8px">🔒 Needs the W.E. Report password. <input type="password" id="ppPwIn" placeholder="Password" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px;width:150px"> <button id="ppPwGo" class="sec">Unlock</button> <span id="ppPwErr" style="color:var(--bad)"></span></div>
+    </div>
+    <div id="ppPrintArea">
+      <div class="pphead" id="ppHead"></div>
+      <div class="ppcats" id="ppCats"></div>
+      <div class="card" style="margin-top:14px"><div class="ppoverall" id="ppOverall"></div>
+        <label class="ppl">Action plan <textarea id="ppAction" rows="4" placeholder="What has to change, by when…"></textarea></label>
+        <div class="nhf"><label>Owner <input id="ppOwner" style="padding:7px 9px;border:1px solid var(--line);border-radius:6px;width:180px"></label><label>Due date <input type="date" id="ppDue"></label></div></div>
+    </div>
+    <div class="card" style="margin-top:18px"><h2 id="ppHistH">Saved reviews</h2><p class="sub">Click a row to open it. Progress = overall score by week.</p>
+      <div class="chwrap" id="ppChart"></div><div class="scroll" style="max-height:420px"><table id="ppHist"></table></div></div>
+  </div>
 </div>
 <div id="viewPR" style="display:none"><iframe id="prFrame" title="UPS Punch Report"></iframe></div>
 <div id="nhTip"></div>
@@ -2856,6 +2895,89 @@ $('atWe').onchange=e=>{A.we=e.target.value?weekEnd(e.target.value):weekEnd(today
 [['atSite','site'],['atShift','shift'],['atDept','dept'],['atCat','cat']].forEach(([id,k])=>$(id).onchange=e=>{A[k]=e.target.value;render()});
 $('atQ').oninput=e=>{A.q=e.target.value;render()};$('atPts').oninput=e=>{A.pts=e.target.value;render()};
 $('atOnlyPts').onchange=e=>{A.onlyPts=e.target.checked;render()};$('atW2').onchange=e=>{A.w2=e.target.checked;render()};
+/* ---------- PIP: site performance reviews -> Google Sheets ---------- */
+const PP_CATS=[
+  {k:'lead',t:'Leadership',d:'Supervision on the floor, communication with the client, reports in on time, follow-through on last review.'},
+  {k:'pph',t:'PPH',d:'Actual PPH vs plan PPH for the week (from EOS).'},
+  {k:'staff',t:'Staffing to Plan',d:'Fill rate vs requested headcount (from EOS), plus attendance.'},
+  {k:'walk',t:'Walkouts',d:'Associates who walked off during the shift this week.'}];
+const PP_RATE=['','Unsatisfactory','Needs improvement','Meets','Exceeds','Outstanding'];
+const PP={eos:null,cur:null,list:[],site:''};
+const ppBlank=()=>({id:'',site:$('ppSite').value,we:$('ppWe').value||weekEnd(today()),reviewer:$('ppBy').value,cats:{lead:{},pph:{},staff:{},walk:{}},action:'',owner:'',due:''});
+const ppSug={pph:c=>{const v=c.actual&&c.plan?c.actual/c.plan*100:null;return v==null?0:v>=100?5:v>=95?4:v>=90?3:v>=80?2:1},
+  staff:c=>{const v=c.fill===''||c.fill==null?null:+c.fill;return v==null?0:v>=98?5:v>=95?4:v>=90?3:v>=85?2:1},
+  walk:c=>{const v=c.count===''||c.count==null?null:+c.count;return v==null?0:v===0?5:v===1?4:v<=3?3:v<=5?2:1},lead:()=>0};
+function ppOverall(r){const rs=PP_CATS.map(c=>+(r.cats[c.k]||{}).rating||0).filter(x=>x);const o=rs.length?Math.round(rs.reduce((a,b)=>a+b,0)/rs.length*10)/10:0;
+  const st=!o?'':o>=4?'On Track':o>=3?'Watch':o>=2?'At Risk':'PIP — action required';return {o,st}}
+const ppColor=st=>st==='On Track'?'#1f7a3a':st==='Watch'?'#b45309':st==='At Risk'?'#c2410c':st?'#b42318':'#6b7280';
+async function ppEos(){if(PP.eos)return PP.eos;const j=await gs('eossheet','&months=6');const H=j.head,ix=n=>H.indexOf(n),num=v=>+String(v||'').replace(/,/g,'')||0;
+  PP.eos=j.rows.map(r=>({date:String(r[ix('DATE')]).slice(0,10),we:String(r[ix('WE')]||'').slice(0,10),site:r[ix('SITE')],sReq:num(r[ix('START REQ')]),sAct:num(r[ix('START ACT')]),fReq:num(r[ix('FULL REQ')]),fAct:num(r[ix('FULL ACT')]),
+    pVol:num(r[ix('PLAN VOL')]),aVol:num(r[ix('ACT VOL')]),pHrs:num(r[ix('PLAN HRS')]),aHrs:num(r[ix('ACT HRS')])}));return PP.eos}
+async function ppPull(){
+  const r=PP.cur,m=$('ppMsg');if(!r.site){m.innerHTML='<span style="color:var(--bad)">Pick a site.</span>';return}
+  m.textContent='⏳ Pulling EOS numbers…';
+  try{const rows=(await ppEos()).filter(x=>x.we===r.we&&(x.site===r.site||siteNumG(x.site)===siteNumG(r.site)&&/roadie/i.test(x.site)===/roadie/i.test(r.site)));
+    let q=0,t=0,av=0,ah=0,pv=0,ph=0;rows.forEach(x=>{const [rq,ac]=x.sReq||x.sAct?[x.sReq,x.sAct]:[x.fReq,x.fAct];if(rq>0&&ac>0){q+=rq;t+=ac}if(x.aVol>0&&x.aHrs>0){av+=x.aVol;ah+=x.aHrs;if(x.pVol>0&&x.pHrs>0){pv+=x.pVol;ph+=x.pHrs}}});
+    if(ah){r.cats.pph.actual=Math.round(av/ah*10)/10}if(ph){r.cats.pph.plan=Math.round(pv/ph*10)/10}if(q){r.cats.staff.fill=Math.round(t/q*1000)/10}
+    // attendance % from this tab if it's loaded for the same week
+    if(A.loaded&&A.we===r.we){const ppl=A.sched.filter(p=>p.site===r.site);let ins=0,miss=0;const sun=addDays(r.we,-6),td=today();
+      ppl.forEach(p=>{for(let i=0;i<7;i++){const d=addDays(sun,i);if(d>=td)break;if(isOffDay(p,DAYS[i]))continue;if(punchesOf(p.name)[d])ins++;else miss++}});
+      if(ins+miss)r.cats.staff.att=Math.round(ins/(ins+miss)*1000)/10}
+    PP_CATS.forEach(c=>{const s=ppSug[c.k](r.cats[c.k]);if(s&&!r.cats[c.k].rating)r.cats[c.k].rating=s});
+    m.textContent=rows.length?`✓ ${rows.length} EOS reports for this site and week`:'No EOS reports for this site and week — enter the numbers by hand.';ppDraw();
+  }catch(e){m.innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>'}
+}
+function ppDraw(){
+  const r=PP.cur;const {o,st}=ppOverall(r);
+  $('ppHead').innerHTML=`<div class="pptitle">${esc(r.site||'Pick a site')} · week ending ${esc(r.we)}</div><div class="hint">${r.id?'Review '+esc(r.id):'New review'}${r.reviewer?' · '+esc(r.reviewer):''}</div>`;
+  const met={lead:()=>'',pph:c=>`<label>Actual PPH <input type="number" step="any" data-f="actual" value="${c.actual??''}"></label><label>Plan PPH <input type="number" step="any" data-f="plan" value="${c.plan??''}"></label>${c.actual&&c.plan?`<span class="ppvs" style="color:${c.actual>=c.plan?'#1f7a3a':'#b42318'}">${Math.round(c.actual/c.plan*1000)/10}% of plan</span>`:''}`,
+    staff:c=>`<label>Fill % <input type="number" step="any" data-f="fill" value="${c.fill??''}"></label><label>Attendance % <input type="number" step="any" data-f="att" value="${c.att??''}"></label>`,
+    walk:c=>`<label>Walkouts this week <input type="number" min="0" step="1" data-f="count" value="${c.count??''}"></label>`};
+  $('ppCats').innerHTML=PP_CATS.map(c=>{const v=r.cats[c.k]||{};const sug=ppSug[c.k](v);return `<div class="card ppcat" data-k="${c.k}"><h3>${c.t}</h3><p class="sub">${c.d}</p><div class="ppmet">${met[c.k](v)}</div>
+    <div class="pprate">${[1,2,3,4,5].map(n=>`<button data-r="${n}" class="${+v.rating===n?'on':''} r${n}" title="${PP_RATE[n]}">${n}</button>`).join('')}<span class="hint">${v.rating?PP_RATE[v.rating]:'Not rated'}${sug&&+v.rating!==sug?' · suggested '+sug:''}</span></div>
+    <label class="ppl">Notes <textarea rows="2" data-f="notes">${esc(v.notes||'')}</textarea></label></div>`}).join('');
+  $('ppOverall').innerHTML=`<span class="hint">Overall</span> <b style="font-size:26px;color:${ppColor(st)}">${o||'—'}</b> <span class="ppst" style="background:${ppColor(st)}">${st||'Not rated'}</span>`;
+  $('ppCats').querySelectorAll('.ppcat').forEach(card=>{const k=card.dataset.k;
+    card.querySelectorAll('[data-f]').forEach(inp=>inp.onchange=()=>{const v=inp.value;r.cats[k][inp.dataset.f]=inp.tagName==='TEXTAREA'?v:(v===''?'':+v);if(inp.tagName!=='TEXTAREA')ppDraw()});
+    card.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{r.cats[k].rating=+b.dataset.r;ppDraw()})});
+  $('ppAction').value=r.action||'';$('ppOwner').value=r.owner||'';$('ppDue').value=r.due||'';
+}
+async function ppApi(method,body,site){if(!WELOCK.get()){$('ppPw').style.display='';$('ppPwIn').focus();return null}
+  const res=await fetch('/api/pip'+(site!=null?'?site='+encodeURIComponent(site):''),{method,headers:{'content-type':'application/json',...weHdr()},body:body?JSON.stringify(body):undefined});
+  const j=await res.json().catch(()=>({error:'bad reply'}));if(res.status===401){WELOCK.clear();$('ppPw').style.display='';return null}if(!j.ok)throw new Error(j.error||'failed');return j}
+async function ppLoadList(){const site=$('ppSite').value;if(!site){$('ppHist').innerHTML='';$('ppChart').innerHTML='';$('ppHistH').textContent='Saved reviews';return}
+  $('ppHistH').textContent='Saved reviews — loading…';try{const j=await ppApi('GET',null,site);if(!j){$('ppHistH').textContent='Saved reviews';return}PP.list=j.reviews||[];ppHist()}catch(e){$('ppHistH').textContent='Saved reviews — ✗ '+e.message}}
+function ppHist(){const L=PP.list;$('ppHistH').textContent=`Saved reviews — ${$('ppSite').value} (${L.length})`;
+  $('ppHist').innerHTML='<tr><th>Week ending</th><th>Reviewer</th><th class="n">Leadership</th><th class="n">PPH</th><th class="n">Staffing</th><th class="n">Walkouts</th><th class="n">Overall</th><th>Status</th><th>Owner / due</th></tr>'+
+    (L.length?L.map((r,i)=>{const c=r.cats||{},{o,st}=ppOverall(r);return `<tr class="pprow" data-i="${i}" style="cursor:pointer"><td><b>${esc(r.we)}</b></td><td>${esc(r.reviewer||'')}</td>${['lead','pph','staff','walk'].map(k=>`<td class="n">${(c[k]||{}).rating||'—'}</td>`).join('')}<td class="n"><b style="color:${ppColor(st)}">${o||'—'}</b></td><td><span class="ppst" style="background:${ppColor(st)}">${st||'—'}</span></td><td>${esc([r.owner,r.due].filter(Boolean).join(' · '))}</td></tr>`}).join(''):'<tr><td colspan="9" class="hint">No reviews saved for this site yet.</td></tr>');
+  $('ppHist').querySelectorAll('.pprow').forEach(tr=>tr.onclick=()=>{PP.cur=JSON.parse(JSON.stringify(PP.list[+tr.dataset.i]));PP.cur.cats=PP.cur.cats||{lead:{},pph:{},staff:{},walk:{}};$('ppWe').value=PP.cur.we;$('ppBy').value=PP.cur.reviewer||'';ppDraw();window.scrollTo({top:0,behavior:'smooth'})});
+  // progress chart: overall by week (oldest → newest)
+  const pts=L.slice().reverse().map(r=>({we:r.we,o:ppOverall(r).o})).filter(p=>p.o);
+  if(!pts.length){$('ppChart').innerHTML='';return}
+  const W=Math.max($('ppChart').clientWidth||600,320),H=170,Lm=34,B=26,T=12,slot=(W-Lm-10)/pts.length,y=v=>T+(H-T-B)*(1-(v-1)/4);
+  let g='';[1,2,3,4,5].forEach(v=>g+=`<line x1="${Lm}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e5ea"/><text x="${Lm-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#6b7280">${v}</text>`);
+  const xy=pts.map((p,i)=>[Lm+slot*i+slot/2,y(p.o)]);g+=`<polyline points="${xy.map(a=>a.join(',')).join(' ')}" fill="none" stroke="#1e90ff" stroke-width="2.5"/>`;
+  xy.forEach((a,i)=>{const st=ppOverall(L.slice().reverse().filter(r=>ppOverall(r).o)[i]).st;g+=`<circle cx="${a[0]}" cy="${a[1]}" r="5" fill="${ppColor(st)}"/><text x="${a[0]}" y="${a[1]-9}" text-anchor="middle" font-size="11" font-weight="700">${pts[i].o}</text><text x="${a[0]}" y="${H-8}" text-anchor="middle" font-size="10.5" fill="#6b7280">${pts[i].we.slice(5).replace('-','/')}</text>`});
+  $('ppChart').innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="Overall score by week">${g}</svg>`;
+}
+async function ppSave(){const r=PP.cur,m=$('ppMsg');r.site=$('ppSite').value;r.we=$('ppWe').value;r.reviewer=$('ppBy').value;r.action=$('ppAction').value;r.owner=$('ppOwner').value;r.due=$('ppDue').value;
+  if(!r.site||!r.we){m.innerHTML='<span style="color:var(--bad)">Site and week ending are required.</span>';return}
+  const {o,st}=ppOverall(r);r.overall=o;r.status=st;m.textContent='⏳ Saving to Google Sheets…';
+  try{const j=await ppApi('POST',{review:r});if(!j){m.textContent='';return}r.id=j.id;m.innerHTML=`<b style="color:#1f7a3a">✓ Saved (${esc(j.id)}) ${esc(j.savedAt||'')}</b>`;ppDraw();ppLoadList()}catch(e){m.innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>'}}
+function ppNew(){PP.cur=ppBlank();$('ppMsg').textContent='';ppDraw()}
+function ppSites(){const s=new Set((A.sched||[]).map(p=>p.site));(PP.eos||[]).forEach(x=>x.site&&s.add(x.site));const cur=$('ppSite').value;
+  $('ppSite').innerHTML='<option value="">Pick a site…</option>'+[...s].filter(x=>x&&x!=='Unassigned').sort((a,b)=>siteNum(a)-siteNum(b)||a.localeCompare(b)).map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}
+async function ppShow(){if(!$('ppWe').value)$('ppWe').value=addDays(weekEnd(today()),-7);if(!PP.cur)ppNew();try{await ppEos()}catch(e){}ppSites();ppDraw()}
+$('ppSite').onchange=()=>{const id=PP.cur&&PP.cur.id;PP.cur=ppBlank();ppDraw();ppLoadList()};
+$('ppWe').onchange=()=>{PP.cur.we=$('ppWe').value?weekEnd($('ppWe').value):'';$('ppWe').value=PP.cur.we;const hit=PP.list.find(x=>x.we===PP.cur.we);if(hit){PP.cur=JSON.parse(JSON.stringify(hit))}else{const keep=PP.cur;PP.cur=ppBlank();PP.cur.we=keep.we}ppDraw()};
+$('ppBy').oninput=()=>{PP.cur.reviewer=$('ppBy').value};
+$('ppPull').onclick=()=>{PP.cur.site=$('ppSite').value;PP.cur.we=$('ppWe').value;ppPull()};$('ppSave').onclick=ppSave;$('ppNew').onclick=ppNew;
+$('ppPrint').onclick=()=>{document.body.classList.add('print-pp');setTimeout(()=>window.print(),100)};window.addEventListener('afterprint',()=>document.body.classList.remove('print-pp'));
+$('ppPwGo').onclick=async()=>{const e=$('ppPwErr');e.textContent='Checking…';try{const r=await fetch('/api/unlock',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('ppPwIn').value})});const o=await r.json();if(!o.ok)throw new Error(o.error||'Wrong password');WELOCK.set({token:o.token,exp:o.exp});$('ppPw').style.display='none';e.textContent='';$('ppPwIn').value='';ppLoadList()}catch(x){e.textContent=x.message}};
+$('ppPwIn').onkeydown=ev=>{if(ev.key==='Enter')$('ppPwGo').click()};
+function atMode(m){document.querySelectorAll('#atModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('atMain').style.display=m==='pip'?'none':'';$('atPip').style.display=m==='pip'?'':'none';if(m==='pip')ppShow();else render()}
+$('atModes').onclick=e=>{const m=e.target.dataset&&e.target.dataset.m;if(m)atMode(m)};
+
 window.ATTTAB={show:()=>{if(!A.loaded&&!A.busy){render();load()}else render()}};
 })();
 
