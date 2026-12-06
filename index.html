@@ -2912,11 +2912,12 @@ function ppOverall(r){const rs=PP_CATS.map(c=>+(r.cats[c.k]||{}).rating||0).filt
 const ppColor=st=>st==='On Track'?'#1f7a3a':st==='Watch'?'#b45309':st==='At Risk'?'#c2410c':st?'#b42318':'#6b7280';
 async function ppEos(){if(PP.eos)return PP.eos;const j=await gs('eossheet','&months=6');const H=j.head,ix=n=>H.indexOf(n),num=v=>+String(v||'').replace(/,/g,'')||0;
   PP.eos=j.rows.map(r=>({date:String(r[ix('DATE')]).slice(0,10),we:String(r[ix('WE')]||'').slice(0,10),site:r[ix('SITE')],sReq:num(r[ix('START REQ')]),sAct:num(r[ix('START ACT')]),fReq:num(r[ix('FULL REQ')]),fAct:num(r[ix('FULL ACT')]),
-    pVol:num(r[ix('PLAN VOL')]),aVol:num(r[ix('ACT VOL')]),pHrs:num(r[ix('PLAN HRS')]),aHrs:num(r[ix('ACT HRS')])}));return PP.eos}
+    pVol:num(r[ix('PLAN VOL')]),aVol:num(r[ix('ACT VOL')]),pHrs:num(r[ix('PLAN HRS')]),aHrs:num(r[ix('ACT HRS')])})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)).map(x=>{x.we=weekEnd(x.date);return x});return PP.eos}
+const ppSame=(a,b)=>a===b||(siteNumG(a)===siteNumG(b)&&siteNumG(a)!==9999&&/roadie/i.test(a)===/roadie/i.test(b));
 async function ppPull(){
   const r=PP.cur,m=$('ppMsg');if(!r.site){m.innerHTML='<span style="color:var(--bad)">Pick a site.</span>';return}
   m.textContent='⏳ Pulling EOS numbers…';
-  try{const rows=(await ppEos()).filter(x=>x.we===r.we&&(x.site===r.site||siteNumG(x.site)===siteNumG(r.site)&&/roadie/i.test(x.site)===/roadie/i.test(r.site)));
+  try{const rows=(await ppEos()).filter(x=>x.we===r.we&&ppSame(x.site,r.site));
     let q=0,t=0,av=0,ah=0,pv=0,ph=0;rows.forEach(x=>{const [rq,ac]=x.sReq||x.sAct?[x.sReq,x.sAct]:[x.fReq,x.fAct];if(rq>0&&ac>0){q+=rq;t+=ac}if(x.aVol>0&&x.aHrs>0){av+=x.aVol;ah+=x.aHrs;if(x.pVol>0&&x.pHrs>0){pv+=x.pVol;ph+=x.pHrs}}});
     if(ah){r.cats.pph.actual=Math.round(av/ah*10)/10}if(ph){r.cats.pph.plan=Math.round(pv/ph*10)/10}if(q){r.cats.staff.fill=Math.round(t/q*1000)/10}
     // attendance % from this tab if it's loaded for the same week
@@ -2965,7 +2966,7 @@ async function ppSave(){const r=PP.cur,m=$('ppMsg');r.site=$('ppSite').value;r.w
   const {o,st}=ppOverall(r);r.overall=o;r.status=st;m.textContent='⏳ Saving to Google Sheets…';
   try{const j=await ppApi('POST',{review:r});if(!j){m.textContent='';return}r.id=j.id;m.innerHTML=`<b style="color:#1f7a3a">✓ Saved (${esc(j.id)}) ${esc(j.savedAt||'')}</b>`;ppDraw();ppLoadList()}catch(e){m.innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>'}}
 function ppNew(){PP.cur=ppBlank();$('ppMsg').textContent='';ppDraw()}
-function ppSites(){const s=new Set((A.sched||[]).map(p=>p.site));(PP.eos||[]).forEach(x=>x.site&&s.add(x.site));const cur=$('ppSite').value;
+function ppSites(){const s=new Set((A.sched||[]).map(p=>p.site));(PP.eos||[]).forEach(x=>{if(x.site&&![...s].some(y=>ppSame(y,x.site)))s.add(x.site)});const cur=$('ppSite').value;
   $('ppSite').innerHTML='<option value="">Pick a site…</option>'+[...s].filter(x=>x&&x!=='Unassigned').sort((a,b)=>siteNum(a)-siteNum(b)||a.localeCompare(b)).map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}
 async function ppShow(){if(!$('ppWe').value)$('ppWe').value=addDays(weekEnd(today()),-7);if(!PP.cur)ppNew();try{await ppEos()}catch(e){}ppSites();ppDraw()}
 $('ppSite').onchange=()=>{const id=PP.cur&&PP.cur.id;PP.cur=ppBlank();ppDraw();ppLoadList()};
