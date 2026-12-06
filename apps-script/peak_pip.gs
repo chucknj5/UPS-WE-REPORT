@@ -25,8 +25,7 @@ function pipSaveRoute_(b) {
   if (!pipKeyOk_(b)) return json_({ok: false, error: 'write key rejected'});
   var r = b.review || {};
   if (!r.site || !/^\d{4}-\d{2}-\d{2}$/.test(r.we || '')) return json_({ok: false, error: 'Site and week ending are required'});
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try {
+  try { // doPost already holds the script lock
     var sh = pipSheet_(), last = sh.getLastRow(), row = -1, id = String(r.id || '');
     if (last > 1) {
       var ids = sh.getRange(2, 1, last - 1, 3).getDisplayValues();
@@ -40,5 +39,5 @@ function pipSaveRoute_(b) {
     if (row < 0) row = Math.max(last, 1) + 1;
     sh.getRange(row, 1, 1, vals.length).setNumberFormat('@').setValues([vals.map(function(v) { return String(v); })]);
     return json_({ok: true, id: id, savedAt: stamp});
-  } finally { lock.releaseLock(); }
+  } catch (err) { return json_({ok: false, error: String(err.message || err)}); }
 }
