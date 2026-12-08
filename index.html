@@ -330,6 +330,12 @@ body.tab-we.welocked #weLock{display:block}
 .ppoverall{display:flex;align-items:center;gap:12px;margin-bottom:6px}.ppst{color:#fff;border-radius:12px;padding:3px 10px;font-size:12px;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @media print{body.print-pp *{visibility:hidden}body.print-pp #ppPrintArea,body.print-pp #ppPrintArea *{visibility:visible}body.print-pp #ppPrintArea{position:absolute;left:0;top:0;width:100%}
   body.print-pp .pprate button.on{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.otkpis{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.otkpis .kpi{background:#f6f7f9;border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-width:120px}
+.otkpis .kpi .l{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase}.otkpis .kpi .v{font-size:22px;font-weight:800}
+.otgrp{margin-top:14px}.otgrp h3{margin:0 0 8px;font-size:15px}.ottbl td,.ottbl th{padding:5px 8px}
+.otbar{position:relative;height:10px;background:#eceef2;border-radius:5px;overflow:visible}.otbar span{display:block;height:100%;border-radius:5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.otbar i{position:absolute;top:-3px;bottom:-3px;width:2px;background:#3b4049}
+@media print{body.print-ot *{visibility:hidden}body.print-ot #otOut,body.print-ot #otOut *{visibility:visible}body.print-ot #otOut{position:absolute;left:0;top:0;width:100%}body.print-ot .otgrp{break-inside:avoid-page}}
 #nhTip{position:fixed;pointer-events:none;background:#1d2025;color:#fff;font-size:12px;padding:8px 10px;border-radius:6px;display:none;z-index:20;line-height:1.55}
 body.embed header,body.embed #mainTabs{display:none!important}
 #viewST .kpis{margin:18px 0 0}
@@ -532,7 +538,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
   </div>
 </div>
 <div id="viewSCH" style="display:none">
-  <div class="eosub" id="scModes"><button data-m="sched" class="on">SCHEDULE</button><button data-m="text">📱 TEXT (WHIPPY)</button><button data-m="sign">🖨 SIGN-IN SHEETS</button></div>
+  <div class="eosub" id="scModes"><button data-m="sched" class="on">SCHEDULE</button><button data-m="text">📱 TEXT (WHIPPY)</button><button data-m="sign">🖨 SIGN-IN SHEETS</button><button data-m="ot">⏱ APPROACHING OT</button></div>
   <div class="card">
     <h2>Schedule — Scheduled vs Off by Day</h2>
     <p class="sub">From the SmartSuite Schedule table, saved to the <b>SCHEDULE</b> tab of the uAttend Google Sheet. Everyone not Archived / DNR is counted as scheduled every day except the days in their <b>Day Off</b> column. 🔒 Locked: Transfer never works Saturday, Sort never works Sunday. Opens with what's saved in the Sheet; <b>Sync</b> pulls fresh from SmartSuite.</p>
@@ -554,6 +560,21 @@ body.embed header,body.embed #mainTabs{display:none!important}
       <label>Week ending (Sat) <input type="date" id="scWe"></label>
       <span class="rng" id="scDays"></span>
     </div>
+  </div>
+  <div id="scOT" style="display:none">
+    <div class="card" style="margin-top:18px">
+      <h2>⏱ Approaching OT</h2>
+      <p class="sub">Hours this week (Sun → today) straight from uAttend, matched to the schedule for site, shift and department. Shows the top associates by hours in each site + shift. Uses the site chips, shift and department filters and the week picker above. "Projected" = hours so far + their daily average × scheduled days left this week.</p>
+      <div class="nhf">
+        <label>Top per shift <input type="number" id="otTop" value="25" min="5" max="200" style="width:64px;padding:6px 8px;border:1px solid var(--line);border-radius:6px"></label>
+        <label>OT at <input type="number" id="otLimit" value="40" min="1" max="80" step="0.5" style="width:64px;padding:6px 8px;border:1px solid var(--line);border-radius:6px"> hrs</label>
+        <label>Show <select id="otShow"><option value="all">Everyone (top N)</option><option value="near">Within 8 hrs of OT or projected over</option><option value="over">Already in OT</option></select></label>
+        <label><input type="checkbox" id="otOff"> Include people not on the schedule</label>
+      </div>
+      <div class="editbar"><button id="otPull" class="scsave">⟳ Pull hours from uAttend</button><button id="otCsv" class="sec">⬇ CSV</button><button id="otPrint" class="sec">🖨 Print</button><span id="otMsg" class="hint"></span></div>
+      <div class="otkpis" id="otKpi"></div>
+    </div>
+    <div id="otOut"></div>
   </div>
   <div id="scSign" style="display:none">
     <div class="card" style="margin-top:18px">
@@ -2550,6 +2571,7 @@ function render(){
   document.querySelectorAll('#scIn .scedbtn,#scOff .scedbtn').forEach(b=>b.onclick=()=>scOpenEdit(b.dataset.id));
   if(C.mode==='text'){whRender();return}
   if(C.mode==='sign'){ssRender();return}
+  if(C.mode==='ot'){otRender();return}
   if(C.nhDayCur!==dates[C.day]){C.nhDayCur=dates[C.day];scNhLoad(C.nhDayCur)}else if(C.nhDay[C.nhDayCur])scNhRender(C.nhDayCur);
   C.csv=[['Status','Date','Name','Shift','Site','Department','Position','Role','Days Off','Worked Last 2 Wks']].concat(on.map(r=>['SCHEDULED',dates[C.day],r.name,r.shift,r.site,r.dept,r.pos,r.role,r.offTxt,r.w2?'Yes':'No']),off.map(r=>['OFF',dates[C.day],r.name,r.shift,r.site,r.dept,r.pos,r.role,r.offTxt,r.w2?'Yes':'No']));
 }
@@ -2643,11 +2665,72 @@ $('scNhPush').onclick=scNhPush;
 $('scNhReload').onclick=()=>scNhLoad(C.nhDayCur,true);
 $('scNhPw').querySelector('.scpwgo').onclick=async()=>{const b=$('scNhPw'),e=b.querySelector('.scpwerr');e.textContent='Checking…';try{await scUnlock(b.querySelector('.scpwin').value);b.style.display='none';e.textContent='';scNhPush()}catch(x){e.textContent=x.message}};
 
+/* ---------- APPROACHING OT (uAttend hours this week) ---------- */
+const OT={we:'',busy:false,ppl:null,pulled:''};
+const otNorm=s=>String(s||'').toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+const otKA=s=>otNorm(s).replace(/ /g,''),otKB=s=>{const p=otNorm(s).split(' ');return p.length>1?p[0]+p[p.length-1]:p[0]||''};
+async function otPull(){
+  if(OT.busy)return;OT.busy=true;$('otPull').disabled=true;
+  if(!C.we)C.we=weekEnd(today());const we=C.we,sun=addDays(we,-6),td=today(),last=we<td?we:td;
+  if(sun>td){$('otMsg').innerHTML='<span style="color:var(--bad)">That week has not started yet.</span>';OT.busy=false;$('otPull').disabled=false;return}
+  const t0=Date.now(),tick=setInterval(()=>$('otMsg').textContent=`⏳ Pulling uAttend punches ${sun} → ${last}… ${Math.round((Date.now()-t0)/1000)}s`,1000);
+  try{
+    const chunks=[];for(let d=sun;d<=last;d=addDays(d,3))chunks.push([d,addDays(d,2)<last?addDays(d,2):last]);
+    const pp=await Promise.all(chunks.map(([s,e])=>fetch(`/api/punches?start=${s}&end=${e}`,{cache:'no-store'}).then(r=>r.json()).catch(e=>({ok:false,error:e.message}))));
+    const bad=pp.filter(j=>!j||!j.ok);if(bad.length===pp.length)throw new Error((bad[0]&&bad[0].error)||'uAttend not reachable');
+    const P={},now=Date.now();let open=0;
+    pp.forEach(j=>{if(!j||!j.ok)return;const h=j.data.head,ix=n=>h.indexOf(n);
+      j.data.rows.forEach(r=>{const name=String(r[ix('NAME')]||'').trim();if(!name)return;const d=String(r[ix('IN DATE')]||r[ix('DATE')]||'').slice(0,10);if(!d||d<sun||d>we)return;
+        let hr=+r[ix('TOTAL')]||0,onClock=false;
+        if(!r[ix('OUT TIME')]&&r[ix('IN TIME')]&&d>=addDays(td,-1)){const st=new Date(d+'T'+r[ix('IN TIME')]+':00').getTime();const run=(now-st)/36e5;if(run>0&&run<16){hr=run;onClock=true;open++}}
+        const k=otKA(name),o=P[k]=P[k]||{name,ka:k,kb:otKB(name),hrs:0,days:new Set(),site:String(r[ix('SITE')]||''),dept:String(r[ix('DEPARTMENT')]||''),onClock:false,lastDay:''};
+        o.hrs+=hr;o.days.add(d);if(onClock)o.onClock=true;if(d>=o.lastDay){o.lastDay=d;o.site=String(r[ix('SITE')]||o.site);o.dept=String(r[ix('DEPARTMENT')]||o.dept)}})});
+    OT.ppl=Object.values(P);OT.we=we;OT.pulled=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});OT.open=open;OT.bad=bad.length;
+    otRender();
+  }catch(e){$('otMsg').innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>'}
+  finally{clearInterval(tick);OT.busy=false;$('otPull').disabled=false}
+}
+function otRender(){
+  if(!OT.ppl||OT.we!==C.we){$('otOut').innerHTML='';$('otKpi').innerHTML='';$('otMsg').textContent=OT.ppl?'Week changed — pull again.':'Click ⟳ Pull hours from uAttend.';return}
+  const lim=+$('otLimit').value||40,top=Math.max(1,+$('otTop').value||25),show=$('otShow').value,inclOff=$('otOff').checked;
+  const idx={};C.rows.forEach(r=>{[otKA(r.name),otKB(r.name)].forEach(k=>{if(k&&!idx[k])idx[k]=r})});
+  const siteLab=n=>{const m=C.rows.find(r=>String(siteNum(r.site)).replace(/\.0$/,'')===String(parseFloat(n)).replace(/\.0$/,''));return m?m.site:(n?'Site '+n:'Unassigned')};
+  const td=today(),tmr=addDays(td,1);
+  let L=OT.ppl.map(p=>{const s=idx[p.ka]||idx[p.kb];let left=0;
+    if(s&&OT.we>=td)for(let d=tmr;d<=OT.we;d=addDays(d,1)){const dn=DAYS[new Date(d+'T12:00:00Z').getUTCDay()];if(!isOffDay(s,dn))left++}
+    const avg=p.days.size?p.hrs/p.days.size:0;
+    return {...p,s,sched:!!s,site:s?s.site:siteLab(p.site),shift:s?s.shift:'(not on schedule)',dept:s?s.dept:p.dept||'(none)',pos:s?s.pos:'',nDays:p.days.size,avg,left,proj:p.hrs+avg*left,toOT:lim-p.hrs}});
+  L=L.filter(p=>(p.sched||inclOff)&&siteOk('scSite',p.site)&&(!C.shift||p.shift===C.shift)&&(!C.dept||p.dept===C.dept)&&(!C.pos||p.pos===C.pos));
+  if(show==='near')L=L.filter(p=>p.toOT<=8||p.proj>lim);else if(show==='over')L=L.filter(p=>p.hrs>lim);
+  const over=L.filter(p=>p.hrs>lim).length,near=L.filter(p=>p.hrs<=lim&&p.toOT<=8).length,projO=L.filter(p=>p.hrs<=lim&&p.proj>lim).length,otHrs=L.reduce((a,p)=>a+Math.max(0,p.hrs-lim),0);
+  $('otKpi').innerHTML=[['Associates',L.length,''],['In OT now',over,'#b42318'],['Within 8 hrs',near,'#c2410c'],['Projected to go over',projO,'#b45309'],['OT hours so far',otHrs.toFixed(1),'#b42318']]
+    .map(([l,v,c])=>`<div class="kpi"><div class="l">${l}</div><div class="v" style="${c?'color:'+c:''}">${v}</div></div>`).join('');
+  const g={};L.forEach(p=>{const k=p.site+'||'+p.shift;(g[k]=g[k]||[]).push(p)});
+  const SO=['AM','MID','PM','Hub','(no shift)','(not on schedule)'],so=s=>{const i=SO.indexOf(s);return i<0?50:i};
+  const keys=Object.keys(g).sort((a,b)=>{const [sa,ha]=a.split('||'),[sb,hb]=b.split('||');return siteNum(sa)-siteNum(sb)||sa.localeCompare(sb)||so(ha)-so(hb)||ha.localeCompare(hb)});
+  const col=p=>p.hrs>lim?'#b42318':p.toOT<=4?'#c2410c':p.toOT<=8?'#b45309':p.proj>lim?'#b45309':'var(--ink)';
+  const bar=p=>{const w=Math.min(100,p.hrs/Math.max(lim*1.25,1)*100),m=lim/(lim*1.25)*100;return `<div class="otbar"><span style="width:${w}%;background:${p.hrs>lim?'#b42318':p.toOT<=8?'#ff7a00':'#1e90ff'}"></span><i style="left:${m}%"></i></div>`};
+  OT.csv=[['Site','Shift','Rank','Name','Department','Hours','Days worked','Avg/day','Hours to OT','Sched days left','Projected','On clock now']];
+  $('otOut').innerHTML=keys.length?keys.map(k=>{const [site,shift]=k.split('||'),all=g[k].sort((a,b)=>b.hrs-a.hrs),list=all.slice(0,top);
+    list.forEach((p,i)=>OT.csv.push([site,shift,i+1,p.name,p.dept,p.hrs.toFixed(2),p.nDays,p.avg.toFixed(2),p.toOT.toFixed(2),p.left,p.proj.toFixed(1),p.onClock?'Yes':'']));
+    return `<div class="card otgrp"><h3>${esc(site)} · ${esc(shift)} <span class="hint">— top ${list.length} of ${all.length} · ${all.filter(p=>p.hrs>lim).length} in OT</span></h3><div class="scroll"><table class="ottbl">
+      <tr><th class="n">#</th><th>Name</th><th>Department</th><th class="n">Hours</th><th style="width:150px"></th><th class="n">Days</th><th class="n">Avg/day</th><th class="n">To OT</th><th class="n">Days left</th><th class="n">Projected</th></tr>
+      ${list.map((p,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(p.name)}</b>${p.onClock?' <span class="tag" title="Clocked in now — hours include time on the clock so far">ON CLOCK</span>':''}</td><td>${esc(p.dept)}</td>
+        <td class="n"><b style="color:${col(p)}">${p.hrs.toFixed(2)}</b></td><td>${bar(p)}</td><td class="n">${p.nDays}</td><td class="n">${p.avg.toFixed(1)}</td>
+        <td class="n" style="color:${col(p)};font-weight:700">${p.toOT>0?p.toOT.toFixed(2):'+'+(-p.toOT).toFixed(2)+' OT'}</td><td class="n">${p.sched?p.left:'—'}</td><td class="n" style="${p.proj>lim?'color:#b42318;font-weight:800':''}">${p.proj.toFixed(1)}</td></tr>`).join('')}
+      </table></div></div>`}).join(''):'<div class="card"><p class="hint">Nobody matches these filters.</p></div>';
+  $('otMsg').innerHTML=`✓ Week ending ${OT.we} · pulled ${OT.pulled} · ${OT.ppl.length.toLocaleString()} associates punched${OT.open?` · ${OT.open} on the clock now`:''}${OT.bad?` · <span style="color:var(--bad)">${OT.bad} day-chunk(s) failed — totals may be low</span>`:''}`;
+}
+$('otPull').onclick=otPull;['otTop','otLimit','otShow','otOff'].forEach(id=>$(id).onchange=otRender);
+$('otCsv').onclick=()=>{if(!OT.csv||OT.csv.length<2)return alert('Pull hours first.');const s=OT.csv.map(r=>r.map(v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv'}));a.download=`approaching_ot_WE_${OT.we}.csv`;a.click()};
+$('otPrint').onclick=()=>{document.body.classList.add('print-ot');setTimeout(()=>window.print(),100)};window.addEventListener('afterprint',()=>document.body.classList.remove('print-ot'));
+
 /* ---------- TEXT (Whippy SMS) sub-tab ---------- */
 C.mode='sched';
 function scMode(m){C.mode=m;document.querySelectorAll('#scModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  $('scMain').style.display=m==='sched'?'':'none';$('scText').style.display=m==='text'?'':'none';$('scSign').style.display=m==='sign'?'':'none';
-  if(m==='text'){whLoadSenders();whRender()}else if(m==='sign')ssRender();else render()}
+  $('scMain').style.display=m==='sched'?'':'none';$('scText').style.display=m==='text'?'':'none';$('scSign').style.display=m==='sign'?'':'none';$('scOT').style.display=m==='ot'?'':'none';
+  if(m==='text'){whLoadSenders();whRender()}else if(m==='sign')ssRender();else if(m==='ot'){render();if(!OT.ppl||OT.we!==C.we)otPull();else otRender()}else render()}
 $('scModes').onclick=e=>{const m=e.target.dataset&&e.target.dataset.m;if(m)scMode(m)};
 let WH_SENDERS=null;
 async function whLoadSenders(){if(WH_SENDERS)return;try{const j=await (await fetch('/api/whippy',{cache:'no-store'})).json();WH_SENDERS=j.senders||[];}catch(e){WH_SENDERS=[]}
