@@ -564,7 +564,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
   <div id="scOT" style="display:none">
     <div class="card" style="margin-top:18px">
       <h2>⏱ Approaching OT</h2>
-      <p class="sub">Hours this week (Sun → today) straight from uAttend, matched to the schedule for site, shift and department. Shows the top associates by hours in each site + shift. Uses the site chips, shift and department filters and the week picker above. "Projected" = hours so far + their daily average × scheduled days left this week.</p>
+      <p class="sub">Hours this week (Sun → today) straight from uAttend, matched to the schedule for site, shift and department. Shows the top associates by hours in each site + shift. Uses the site chips, shift and department filters and the week picker above. "Projected" = hours so far + their daily average × scheduled days left this week (5-day week assumed when no days off are on file).</p>
       <div class="nhf">
         <label>Top per shift <input type="number" id="otTop" value="25" min="5" max="200" style="width:64px;padding:6px 8px;border:1px solid var(--line);border-radius:6px"></label>
         <label>OT at <input type="number" id="otLimit" value="40" min="1" max="80" step="0.5" style="width:64px;padding:6px 8px;border:1px solid var(--line);border-radius:6px"> hrs</label>
@@ -2697,7 +2697,8 @@ function otRender(){
   const siteLab=n=>{const m=C.rows.find(r=>String(siteNum(r.site)).replace(/\.0$/,'')===String(parseFloat(n)).replace(/\.0$/,''));return m?m.site:(n?'Site '+n:'Unassigned')};
   const td=today(),tmr=addDays(td,1);
   let L=OT.ppl.map(p=>{const s=idx[p.ka]||idx[p.kb];let left=0;
-    if(s&&OT.we>=td)for(let d=tmr;d<=OT.we;d=addDays(d,1)){const dn=DAYS[new Date(d+'T12:00:00Z').getUTCDay()];if(!isOffDay(s,dn))left++}
+    if(s&&OT.we>=td){for(let d=p.days.has(td)?tmr:td;d<=OT.we;d=addDays(d,1)){const dn=DAYS[new Date(d+'T12:00:00Z').getUTCDay()];if(!isOffDay(s,dn))left++}
+      const perWk=s.off&&s.off.size?7-s.off.size:5;left=Math.min(left,Math.max(0,perWk-p.days.size))} // no days off on file -> assume a 5-day week
     const avg=p.days.size?p.hrs/p.days.size:0;
     return {...p,s,sched:!!s,site:s?s.site:siteLab(p.site),shift:s?s.shift:'(not on schedule)',dept:s?s.dept:p.dept||'(none)',pos:s?s.pos:'',nDays:p.days.size,avg,left,proj:p.hrs+avg*left,toOT:lim-p.hrs}});
   L=L.filter(p=>(p.sched||inclOff)&&siteOk('scSite',p.site)&&(!C.shift||p.shift===C.shift)&&(!C.dept||p.dept===C.dept)&&(!C.pos||p.pos===C.pos));
