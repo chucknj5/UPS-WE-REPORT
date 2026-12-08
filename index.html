@@ -335,6 +335,7 @@ body.tab-we.welocked #weLock{display:block}
 .otgrp{margin-top:14px}.otgrp h3{margin:0 0 8px;font-size:15px}.ottbl td,.ottbl th{padding:5px 8px}
 .otbar{position:relative;height:10px;background:#eceef2;border-radius:5px;overflow:visible}.otbar span{display:block;height:100%;border-radius:5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .otbar i{position:absolute;top:-3px;bottom:-3px;width:2px;background:#3b4049}
+@media print{body.print-ia *{visibility:hidden}body.print-ia #iaOut,body.print-ia #iaOut *{visibility:visible}body.print-ia #iaOut{position:absolute;left:0;top:0;width:100%}body.print-ia .iaed{display:none}}
 @media print{body.print-ot *{visibility:hidden}body.print-ot #otOut,body.print-ot #otOut *{visibility:visible}body.print-ot #otOut{position:absolute;left:0;top:0;width:100%}body.print-ot .otgrp{break-inside:avoid-page}}
 #nhTip{position:fixed;pointer-events:none;background:#1d2025;color:#fff;font-size:12px;padding:8px 10px;border-radius:6px;display:none;z-index:20;line-height:1.55}
 body.embed header,body.embed #mainTabs{display:none!important}
@@ -538,7 +539,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
   </div>
 </div>
 <div id="viewSCH" style="display:none">
-  <div class="eosub" id="scModes"><button data-m="sched" class="on">SCHEDULE</button><button data-m="text">📱 TEXT (WHIPPY)</button><button data-m="sign">🖨 SIGN-IN SHEETS</button><button data-m="ot">⏱ APPROACHING OT</button></div>
+  <div class="eosub" id="scModes"><button data-m="sched" class="on">SCHEDULE</button><button data-m="text">📱 TEXT (WHIPPY)</button><button data-m="sign">🖨 SIGN-IN SHEETS</button><button data-m="ot">⏱ APPROACHING OT</button><button data-m="ia">🚫 NOT WORKED 16 DAYS</button></div>
   <div class="card">
     <h2>Schedule — Scheduled vs Off by Day</h2>
     <p class="sub">From the SmartSuite Schedule table, saved to the <b>SCHEDULE</b> tab of the uAttend Google Sheet. Everyone not Archived / DNR is counted as scheduled every day except the days in their <b>Day Off</b> column. 🔒 Locked: Transfer never works Saturday, Sort never works Sunday. Opens with what's saved in the Sheet; <b>Sync</b> pulls fresh from SmartSuite.</p>
@@ -560,6 +561,18 @@ body.embed header,body.embed #mainTabs{display:none!important}
       <label>Week ending (Sat) <input type="date" id="scWe"></label>
       <span class="rng" id="scDays"></span>
     </div>
+  </div>
+  <div id="scIA" style="display:none">
+    <div class="card" style="margin-top:18px">
+      <h2>🚫 Not Worked — On Schedule</h2>
+      <p class="sub">Everyone on the SmartSuite schedule with <b>no uAttend punch</b> in the last N days (today counts). Matched by name (full name, or first + last). Uses the site chips, shift, department, position and role filters above (the "worked last 2 weeks" box is ignored here).</p>
+      <div class="nhf">
+        <label>No punch in the last <input type="number" id="iaDays" value="16" min="3" max="45" style="width:60px;padding:6px 8px;border:1px solid var(--line);border-radius:6px"> days</label>
+      </div>
+      <div class="editbar"><button id="iaPull" class="scsave">⟳ Pull from uAttend</button><button id="iaCsv" class="sec">⬇ CSV</button><button id="iaPrint" class="sec">🖨 Print</button><span id="iaMsg" class="hint"></span></div>
+      <div class="otkpis" id="iaKpi"></div>
+    </div>
+    <div id="iaOut"></div>
   </div>
   <div id="scOT" style="display:none">
     <div class="card" style="margin-top:18px">
@@ -2572,6 +2585,7 @@ function render(){
   if(C.mode==='text'){whRender();return}
   if(C.mode==='sign'){ssRender();return}
   if(C.mode==='ot'){otRender();return}
+  if(C.mode==='ia'){iaRender();return}
   if(C.nhDayCur!==dates[C.day]){C.nhDayCur=dates[C.day];scNhLoad(C.nhDayCur)}else if(C.nhDay[C.nhDayCur])scNhRender(C.nhDayCur);
   C.csv=[['Status','Date','Name','Shift','Site','Department','Position','Role','Days Off','Worked Last 2 Wks']].concat(on.map(r=>['SCHEDULED',dates[C.day],r.name,r.shift,r.site,r.dept,r.pos,r.role,r.offTxt,r.w2?'Yes':'No']),off.map(r=>['OFF',dates[C.day],r.name,r.shift,r.site,r.dept,r.pos,r.role,r.offTxt,r.w2?'Yes':'No']));
 }
@@ -2727,11 +2741,56 @@ $('otCsv').onclick=()=>{if(!OT.csv||OT.csv.length<2)return alert('Pull hours fir
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv'}));a.download=`approaching_ot_WE_${OT.we}.csv`;a.click()};
 $('otPrint').onclick=()=>{document.body.classList.add('print-ot');setTimeout(()=>window.print(),100)};window.addEventListener('afterprint',()=>document.body.classList.remove('print-ot'));
 
+/* ---------- NOT WORKED: on schedule, no uAttend punch in N days ---------- */
+const IA={keys:null,days:0,from:'',to:'',busy:false,pulled:''};
+async function iaPull(){
+  if(IA.busy)return;IA.busy=true;$('iaPull').disabled=true;
+  const n=Math.min(45,Math.max(3,+$('iaDays').value||16)),to=today(),from=addDays(to,-(n-1));
+  const t0=Date.now(),tick=setInterval(()=>$('iaMsg').textContent=`⏳ Pulling uAttend punches ${from} → ${to}… ${Math.round((Date.now()-t0)/1000)}s`,1000);
+  try{
+    const chunks=[];for(let d=from;d<=to;d=addDays(d,3))chunks.push([d,addDays(d,2)<to?addDays(d,2):to]);
+    const pp=await Promise.all(chunks.map(([s,e])=>fetch(`/api/punches?start=${s}&end=${e}`,{cache:'no-store'}).then(r=>r.json()).catch(e=>({ok:false,error:e.message}))));
+    const bad=pp.filter(j=>!j||!j.ok);if(bad.length===pp.length)throw new Error((bad[0]&&bad[0].error)||'uAttend not reachable');
+    const K={};let np=0;
+    pp.forEach(j=>{if(!j||!j.ok)return;const h=j.data.head,iN=h.indexOf('NAME'),iI=h.indexOf('IN DATE'),iD=h.indexOf('DATE');
+      j.data.rows.forEach(r=>{const nm=r[iN];if(!nm)return;const d=String(r[iI]||r[iD]||'').slice(0,10);np++;[otKA(nm),otKB(nm)].forEach(k=>{if(k&&(!K[k]||d>K[k]))K[k]=d})})});
+    Object.assign(IA,{keys:K,days:n,from,to,np,bad:bad.length,pulled:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})});
+    iaRender();
+  }catch(e){$('iaMsg').innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>'}
+  finally{clearInterval(tick);IA.busy=false;$('iaPull').disabled=false}
+}
+function iaRender(){
+  if(!IA.keys){$('iaOut').innerHTML='';$('iaKpi').innerHTML='';$('iaMsg').textContent='Click ⟳ Pull from uAttend.';return}
+  if(+$('iaDays').value!==IA.days){$('iaMsg').textContent='Day count changed — pull again.';return}
+  const q=C.q.toLowerCase();
+  const pool=C.rows.filter(r=>r.name&&r.name!=='(no name)'&&siteOk('scSite',r.site)&&(!C.dept||r.dept===C.dept)&&(!C.pos||r.pos===C.pos)&&(!C.role||r.role===C.role)&&(!C.shift||r.shift===C.shift)&&(!q||r.name.toLowerCase().includes(q)));
+  const L=pool.filter(r=>!IA.keys[otKA(r.name)]&&!IA.keys[otKB(r.name)]);
+  $('iaKpi').innerHTML=[['On schedule (filtered)',pool.length,''],['Worked in window',pool.length-L.length,'#1f7a3a'],[`No punch in ${IA.days} days`,L.length,'#b42318'],['% not working',pool.length?Math.round(L.length/pool.length*100)+'%':'—','#b42318']]
+    .map(([l,v,c])=>`<div class="kpi"><div class="l">${l}</div><div class="v" style="${c?'color:'+c:''}">${v}</div></div>`).join('');
+  const g={};L.forEach(r=>(g[r.site]=g[r.site]||[]).push(r));
+  const SO=['AM','MID','PM','Hub','(no shift)'],so=s=>{const i=SO.indexOf(s);return i<0?50:i};
+  IA.csv=[['Site','Name','Shift','Department','Position','Role','Days Off','Worked Last 2 Wks (SmartSuite)',`No uAttend punch ${IA.from} to ${IA.to}`]];
+  $('iaOut').innerHTML=Object.keys(g).length?Object.keys(g).sort((a,b)=>siteNum(a)-siteNum(b)||a.localeCompare(b)).map(site=>{
+    const list=g[site].sort((a,b)=>so(a.shift)-so(b.shift)||a.shift.localeCompare(b.shift)||a.dept.localeCompare(b.dept)||a.name.localeCompare(b.name));
+    const tot=pool.filter(r=>r.site===site).length;
+    list.forEach(r=>IA.csv.push([site,r.name,r.shift,r.dept,r.pos,r.role,r.offTxt||'',r.w2?'Yes':'No','Yes']));
+    return `<div class="card otgrp"><h3>${esc(site)} <span class="hint">— ${list.length} of ${tot} on the schedule have not punched in ${IA.days} days</span></h3><div class="scroll"><table class="ottbl">
+      <tr><th>Name</th><th>Shift</th><th>Department</th><th>Position</th><th>Role</th><th>Days off</th><th></th></tr>
+      ${list.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.shift)}</td><td>${esc(r.dept)}</td><td>${esc(r.pos)}</td><td>${esc(r.role)}</td><td>${esc(r.offTxt||'')}</td><td><button class="mini iaed" data-id="${esc(r.id)}">Edit</button></td></tr>`).join('')}
+      </table></div></div>`}).join(''):'<div class="card"><p class="hint">Everyone on the schedule (with these filters) has punched in the window.</p></div>';
+  document.querySelectorAll('#iaOut .iaed').forEach(b=>b.onclick=()=>scOpenEdit(b.dataset.id));
+  $('iaMsg').innerHTML=`✓ ${IA.from} → ${IA.to} · pulled ${IA.pulled} · ${IA.np.toLocaleString()} punches${IA.bad?` · <span style="color:var(--bad)">${IA.bad} day-chunk(s) failed — list may include people who did work</span>`:''}`;
+}
+$('iaPull').onclick=iaPull;$('iaDays').onchange=()=>{if(IA.keys&&+$('iaDays').value!==IA.days)iaPull();else iaRender()};
+$('iaCsv').onclick=()=>{if(!IA.csv||IA.csv.length<2)return alert('Nothing to export.');const s=IA.csv.map(r=>r.map(v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv'}));a.download=`not_worked_${IA.days}days_${IA.to}.csv`;a.click()};
+$('iaPrint').onclick=()=>{document.body.classList.add('print-ia');setTimeout(()=>window.print(),100)};window.addEventListener('afterprint',()=>document.body.classList.remove('print-ia'));
+
 /* ---------- TEXT (Whippy SMS) sub-tab ---------- */
 C.mode='sched';
 function scMode(m){C.mode=m;document.querySelectorAll('#scModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  $('scMain').style.display=m==='sched'?'':'none';$('scText').style.display=m==='text'?'':'none';$('scSign').style.display=m==='sign'?'':'none';$('scOT').style.display=m==='ot'?'':'none';
-  if(m==='text'){whLoadSenders();whRender()}else if(m==='sign')ssRender();else if(m==='ot'){render();if(!OT.ppl||OT.we!==C.we)otPull();else otRender()}else render()}
+  $('scMain').style.display=m==='sched'?'':'none';$('scText').style.display=m==='text'?'':'none';$('scSign').style.display=m==='sign'?'':'none';$('scOT').style.display=m==='ot'?'':'none';$('scIA').style.display=m==='ia'?'':'none';
+  if(m==='text'){whLoadSenders();whRender()}else if(m==='sign')ssRender();else if(m==='ia'){render();if(!IA.keys)iaPull();else iaRender()}else if(m==='ot'){render();if(!OT.ppl||OT.we!==C.we)otPull();else otRender()}else render()}
 $('scModes').onclick=e=>{const m=e.target.dataset&&e.target.dataset.m;if(m)scMode(m)};
 let WH_SENDERS=null;
 async function whLoadSenders(){if(WH_SENDERS)return;try{const j=await (await fetch('/api/whippy',{cache:'no-store'})).json();WH_SENDERS=j.senders||[];}catch(e){WH_SENDERS=[]}
