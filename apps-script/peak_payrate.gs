@@ -7,8 +7,17 @@ var PR_HEAD_ = ['SMARTSUITE ID', 'SITE', 'EMPLOYEE', 'SCHEDULE ID', 'NEW PAY STA
 function prTable_() {
   var P = PropertiesService.getScriptProperties(), t = P.getProperty('PAYRATE_TABLE');
   if (t) return t;
-  var apps = ssFetch_('applications/');
-  (Array.isArray(apps) ? apps : (apps.items || [])).some(function(a) { if ((a.structure || []).some(function(f) { return f.slug === PR_F_.pay; })) { t = a.id; return true; } });
+  var tok = P.getProperty('SMARTSUITE_TOKEN'), acct = P.getProperty('SMARTSUITE_ACCOUNT') || 'sz7b6s9h';
+  var raw = function(path) { return UrlFetchApp.fetch('https://app.smartsuite.com/api/v1/' + path, {muteHttpExceptions: true, headers: {Authorization: 'Token ' + tok, 'ACCOUNT-ID': acct}}).getContentText(); };
+  var find = function(sol) { // apps of one solution; look for the "New Pay Rate" slug in the raw text before parsing
+    var txt = raw('applications/?solution=' + sol); if (txt.indexOf(PR_F_.pay) < 0) return '';
+    var apps = JSON.parse(txt), hit = '';
+    (Array.isArray(apps) ? apps : (apps.items || [])).some(function(a) { if ((a.structure || []).some(function(f) { return f.slug === PR_F_.pay; })) { hit = a.id; return true; } });
+    return hit;
+  };
+  var home = ssFetch_('applications/' + SCH_TABLE_ + '/').solution; // same solution as the Schedule table first
+  if (home) t = find(home);
+  if (!t) { var sols = JSON.parse(raw('solutions/')); (Array.isArray(sols) ? sols : (sols.items || [])).some(function(s) { if (s.id === home) return false; t = find(s.id); return !!t; }); }
   if (!t) throw new Error('Could not find the PAYRATE CHANGE table in SmartSuite');
   P.setProperty('PAYRATE_TABLE', t); return t;
 }
