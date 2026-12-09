@@ -337,6 +337,10 @@ body.tab-we.welocked #weLock{display:block}
 .otbar i{position:absolute;top:-3px;bottom:-3px;width:2px;background:#3b4049}
 @media print{body.print-ia *{visibility:hidden}body.print-ia #iaOut,body.print-ia #iaOut *{visibility:visible}body.print-ia #iaOut{position:absolute;left:0;top:0;width:100%}body.print-ia .iaed{display:none}}
 @media print{body.print-ot *{visibility:hidden}body.print-ot #otOut,body.print-ot #otOut *{visibility:visible}body.print-ot #otOut{position:absolute;left:0;top:0;width:100%}body.print-ot .otgrp{break-inside:avoid-page}}
+#viewPAY .eosub{display:flex;gap:6px;margin-bottom:12px}#viewPAY .eosub button{padding:8px 18px;font-weight:800;letter-spacing:.04em;background:#fff;border:1px solid var(--line);color:var(--ink)}
+#viewPAY .eosub button.on{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:inset 0 -3px 0 var(--accent)}#viewPAY .scsave{background:var(--accent);border:0;color:#1a1a1a;font-weight:800}
+.pyform{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 14px}.pyform label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}
+.pyform input,.pyform select,.pyform textarea{padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:13px;font-weight:400}.pyform .wide{grid-column:span 2}.pyform .full{grid-column:1/-1}
 #nhTip{position:fixed;pointer-events:none;background:#1d2025;color:#fff;font-size:12px;padding:8px 10px;border-radius:6px;display:none;z-index:20;line-height:1.55}
 body.embed header,body.embed #mainTabs{display:none!important}
 #viewST .kpis{margin:18px 0 0}
@@ -393,7 +397,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
   <button id="btnClear">CLEAR</button>
   <button class="pri" id="btnXlsx">EXPORT EXCEL</button>
 </header>
-<nav id="mainTabs"><button data-t="pr" class="on">PUNCH REPORT</button><button data-t="nh">NEW HIRES</button><button data-t="att">ATTENDANCE</button><button data-t="eos">EOS REPORT</button><button data-t="sch">SCHEDULE</button><button data-t="st">START TIMES</button><button data-t="we">W.E. REPORT</button></nav>
+<nav id="mainTabs"><button data-t="pr" class="on">PUNCH REPORT</button><button data-t="nh">NEW HIRES</button><button data-t="att">ATTENDANCE</button><button data-t="eos">EOS REPORT</button><button data-t="sch">SCHEDULE</button><button data-t="st">START TIMES</button><button data-t="pay">PAYROLL</button><button data-t="we">W.E. REPORT</button></nav>
 <main>
   <div id="weLock"><div style="font-size:34px">🔒</div><h2 style="margin:6px 0 2px">W.E. REPORT IS LOCKED</h2><div class="hint">Enter the password. It stays unlocked on this computer for 12 hours.</div>
     <form id="weLockF"><input type="password" id="weLockPw" placeholder="Password" autocomplete="current-password"><button class="pri" type="submit">UNLOCK</button></form><div class="err" id="weLockErr"></div></div>
@@ -644,6 +648,43 @@ body.embed header,body.embed #mainTabs{display:none!important}
     <div class="card"><h2 id="scInH">Scheduled</h2><div class="scroll" style="max-height:620px"><table id="scIn"></table></div></div>
     <div class="card"><h2 id="scOffH">Off</h2><div class="scroll" style="max-height:620px"><table id="scOff"></table></div></div>
   </div>
+  </div>
+</div>
+<div id="viewPAY" style="display:none">
+  <div class="eosub" id="pyModes"><button data-m="adj" class="on">ADJUSTMENTS</button><button data-m="rate">PAYRATE CHANGE</button></div>
+  <div id="pyAdj">
+    <div class="card">
+      <h2>Payroll Adjustments</h2>
+      <p class="sub">Enter missed punches, hour corrections, bonuses and other adjustments. Saved to the <b>PAYROLL ADJ</b> tab of the uAttend Google Sheet. Saving and loading need the W.E. Report password.</p>
+      <div id="pyPw" class="banner" style="display:none;margin-bottom:10px">🔒 Needs the W.E. Report password. <input type="password" id="pyPwIn" placeholder="Password" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px;width:150px"> <button id="pyPwGo" class="sec">Unlock</button> <span id="pyPwErr" style="color:var(--bad)"></span></div>
+      <div class="pyform">
+        <label>Site *<select id="pySite"><option value="">Pick a site…</option></select></label>
+        <label>Week ending (Sat) *<input type="date" id="pyWe"></label>
+        <label class="wide">Employee *<input id="pyName" list="pyNames" placeholder="Start typing a name…" autocomplete="off"></label>
+        <label>Payroll / uAttend ID<input id="pyPid"></label>
+        <label>Type *<select id="pyType"><option value="">Pick…</option><option>Missed punch</option><option>Add hours</option><option>Deduct hours</option><option>Bonus</option><option>Retro pay</option><option>Holiday pay</option><option>Shift differential</option><option>Rate correction</option><option>Other</option></select></label>
+        <label>Date worked<input type="date" id="pyDate"></label>
+        <label>Hours (+/−)<input type="number" step="0.01" id="pyHrs"></label>
+        <label>Amount $ (+/−)<input type="number" step="0.01" id="pyAmt"></label>
+        <label>Status<select id="pyStatus"><option>Pending</option><option>Approved</option><option>Entered in payroll</option><option>Denied</option></select></label>
+        <label>Entered by<input id="pyBy"></label>
+        <label class="full">Reason / notes<textarea id="pyReason" rows="2" placeholder="e.g. forgot to punch out 12/3, left 11:30pm per supervisor"></textarea></label>
+      </div>
+      <datalist id="pyNames"></datalist>
+      <div class="editbar"><button id="pySave" class="scsave">💾 Save adjustment</button><button id="pyClear" class="sec">Clear / new</button><span id="pyMsg" style="font-size:12px"></span></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2 id="pyListH">Saved adjustments</h2>
+      <div class="nhf"><label><input type="checkbox" id="pyAllWk"> All weeks</label><label><input type="checkbox" id="pyAllSite"> All sites</label><button id="pyLoad" class="sec">⟳ Load</button><button id="pyCsv" class="sec">⬇ CSV</button><span id="pyTot" class="hint"></span></div>
+      <div class="scroll" style="max-height:560px"><table id="pyList"></table></div>
+    </div>
+  </div>
+  <div id="pyRate" style="display:none">
+    <div class="card">
+      <h2>Payrate Change</h2>
+      <p class="sub">The SmartSuite <b>PAYRATE CHANGE</b> form — submits straight into SmartSuite. <a href="https://app.smartsuite.com/form/sz7b6s9h/W25uwWYJhE" target="_blank" rel="noopener">Open in a new tab ↗</a> · <a href="#" id="pyRateReload">Reload form (new entry)</a></p>
+      <iframe id="pyRateFrame" title="Payrate change form" style="width:100%;height:1150px;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>
+    </div>
   </div>
 </div>
 <div id="viewST" style="display:none">
@@ -3125,10 +3166,71 @@ $('atModes').onclick=e=>{const m=e.target.dataset&&e.target.dataset.m;if(m)atMod
 window.ATTTAB={show:()=>{if(!A.loaded&&!A.busy){render();load()}else render()}};
 })();
 
+/* ===================== PAYROLL TAB ===================== */
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get:k=>{try{return localStorage.getItem('we_'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('we_'+k,v)}catch(e){}}};
+const EMB={url:'https://script.google.com/macros/s/AKfycbyyqUBJIC4iuC7MgxT9mBnMb3o9sAWy24vBNgn2t5UWNc5_Yk_ZHn6cN3Y4CGOS_2DtEw/exec',tok:'ups-K3XJWzFtm6iSQWjP8NhbqZm_'};
+const conn=()=>({url:store.get('nhUrl')||EMB.url,tok:store.get('nhTok')||EMB.tok});
+const addDays=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const weekEnd=iso=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+(6-d.getUTCDay()+7)%7);return d.toISOString().slice(0,10)};
+const today=()=>new Date().toLocaleDateString('en-CA');
+const siteNum=x=>{const m=String(x).match(/([\d.]+)/);return m?parseFloat(m[1]):9999};
+const PY={sched:null,rows:[],cur:'',mode:'adj'};
+async function loadSched(){if(PY.sched)return;try{const c=conn();const j=await (await fetch(c.url+'?action=schedulesheet&token='+encodeURIComponent(c.tok),{cache:'no-store'})).json();
+  const H=j.head||[],ix=n=>H.indexOf(n);PY.sched=(j.rows||[]).map(r=>({name:String(r[ix('NAME')]||'').trim(),site:r[ix('SITE')]||''})).filter(p=>p.name&&p.name!=='(no name)');}catch(e){PY.sched=[]}
+  const sites=[...new Set(PY.sched.map(p=>p.site).filter(s=>s&&s!=='Unassigned'))].sort((a,b)=>siteNum(a)-siteNum(b)||a.localeCompare(b));const cur=$('pySite').value||store.get('pySite')||'';
+  $('pySite').innerHTML='<option value="">Pick a site…</option>'+sites.map(s=>`<option ${s===cur?'selected':''}>${esc(s)}</option>`).join('');names()}
+function names(){const s=$('pySite').value;const L=[...new Set((PY.sched||[]).filter(p=>!s||p.site===s).map(p=>p.name))].sort();$('pyNames').innerHTML=L.map(n=>`<option value="${esc(n)}">`).join('')}
+function needPw(){$('pyPw').style.display='';$('pyPwIn').focus()}
+async function api(method,body,qs){if(!WELOCK.get()){needPw();return null}
+  const r=await fetch('/api/payadj'+(qs||''),{method,headers:{'content-type':'application/json',...weHdr()},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({error:'bad reply'}));if(r.status===401){WELOCK.clear();needPw();return null}if(!j.ok)throw new Error(j.error||'failed');return j}
+const FIELDS=[['pySite','site'],['pyWe','we'],['pyName','name'],['pyPid','pid'],['pyType','type'],['pyDate','date'],['pyHrs','hours'],['pyAmt','amount'],['pyStatus','status'],['pyBy','by'],['pyReason','reason']];
+function clearForm(keep){const s=$('pySite').value,w=$('pyWe').value,b=$('pyBy').value;FIELDS.forEach(([id])=>$(id).value='');$('pyStatus').value='Pending';if(keep!==false){$('pySite').value=s;$('pyWe').value=w;$('pyBy').value=b}PY.cur='';$('pySave').textContent='💾 Save adjustment'}
+async function save(){const m=$('pyMsg'),a={id:PY.cur||undefined};FIELDS.forEach(([id,k])=>a[k]=$(id).value.trim());
+  if(a.we)a.we=weekEnd(a.we);
+  if(!a.site||!a.we||!a.name||!a.type){m.innerHTML='<span style="color:var(--bad)">Site, week ending, employee and type are required.</span>';return}
+  if(a.hours===''&&a.amount===''&&!/missed/i.test(a.type)){m.innerHTML='<span style="color:var(--bad)">Enter hours or an amount.</span>';return}
+  m.textContent='⏳ Saving…';$('pySave').disabled=true;
+  try{const j=await api('POST',{adj:a});if(!j){m.textContent='';return}store.set('pySite',a.site);store.set('pyBy',a.by);
+    m.innerHTML=`<b style="color:#1f7a3a">✓ ${PY.cur?'Updated':'Saved'} ${esc(a.name)} (${esc(j.id)})</b>`;clearForm();list()}
+  catch(e){m.innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>'}finally{$('pySave').disabled=false}}
+async function list(){const site=$('pyAllSite').checked?'':$('pySite').value,we=$('pyAllWk').checked?'':($('pyWe').value?weekEnd($('pyWe').value):'');
+  if(!site&&!$('pyAllSite').checked){$('pyList').innerHTML='<tr><td class="hint">Pick a site (or tick All sites) to see saved adjustments.</td></tr>';$('pyListH').textContent='Saved adjustments';return}
+  $('pyListH').textContent='Saved adjustments — loading…';
+  try{const j=await api('GET',null,`?site=${encodeURIComponent(site)}&we=${encodeURIComponent(we)}`);if(!j){$('pyListH').textContent='Saved adjustments';return}PY.rows=j.rows||[];draw(site,we)}
+  catch(e){$('pyListH').textContent='Saved adjustments — ✗ '+e.message}}
+const stCol={Pending:'#6b7280',Approved:'#1e90ff','Entered in payroll':'#1f7a3a',Denied:'#b42318'};
+function draw(site,we){const L=PY.rows;$('pyListH').textContent=`Saved adjustments — ${site||'all sites'} · ${we?'week ending '+we:'all weeks'} (${L.length})`;
+  const h=L.reduce((a,r)=>a+(+r.hours||0),0),amt=L.reduce((a,r)=>a+(+r.amount||0),0);
+  $('pyTot').textContent=L.length?`Total ${h.toFixed(2)} hrs · $${amt.toFixed(2)} · ${L.filter(r=>r.status==='Pending').length} pending`:'';
+  $('pyList').innerHTML='<tr><th>W/E</th>'+(site?'':'<th>Site</th>')+'<th>Employee</th><th>ID</th><th>Type</th><th>Date</th><th class="n">Hours</th><th class="n">Amount</th><th>Reason</th><th>By</th><th>Status</th><th>Saved</th><th></th></tr>'+
+    (L.length?L.map((r,i)=>`<tr><td>${esc(r.we)}</td>${site?'':`<td>${esc(r.site)}</td>`}<td><b>${esc(r.name)}</b></td><td>${esc(r.pid)}</td><td>${esc(r.type)}</td><td>${esc(r.date)}</td><td class="n">${esc(r.hours)}</td><td class="n">${r.amount!==''?'$'+esc(r.amount):''}</td><td style="max-width:260px">${esc(r.reason)}</td><td>${esc(r.by)}</td>
+      <td><select class="pyst" data-i="${i}" style="color:#fff;background:${stCol[r.status]||'#6b7280'};border:0;border-radius:10px;padding:3px 6px;font-weight:700">${Object.keys(stCol).map(s=>`<option ${s===r.status?'selected':''} style="color:#000;background:#fff">${s}</option>`).join('')}</select></td><td class="hint">${esc(r.savedAt)}</td><td><button class="mini pyed" data-i="${i}">Edit</button></td></tr>`).join(''):'<tr><td colspan="13" class="hint">No adjustments saved yet.</td></tr>');
+  $('pyList').querySelectorAll('.pyed').forEach(b=>b.onclick=()=>{const r=PY.rows[+b.dataset.i];FIELDS.forEach(([id,k])=>$(id).value=r[k]??'');PY.cur=r.id;names();$('pySave').textContent='💾 Update '+r.id;$('pyMsg').textContent='Editing '+r.id+' — change and save, or Clear for a new one.';window.scrollTo({top:0,behavior:'smooth'})});
+  $('pyList').querySelectorAll('.pyst').forEach(sel=>sel.onchange=async()=>{const r=PY.rows[+sel.dataset.i];const old=r.status;r.status=sel.value;sel.style.background=stCol[r.status];
+    try{const j=await api('POST',{adj:{...r}});if(!j){r.status=old;draw(site,we)}else $('pyMsg').innerHTML=`<b style="color:#1f7a3a">✓ ${esc(r.name)} → ${esc(r.status)}</b>`}catch(e){r.status=old;draw(site,we);$('pyMsg').innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>'}});
+}
+function mode(m){PY.mode=m;document.querySelectorAll('#pyModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('pyAdj').style.display=m==='adj'?'':'none';$('pyRate').style.display=m==='rate'?'':'none';
+  if(m==='rate'&&!$('pyRateFrame').getAttribute('src'))$('pyRateFrame').src='https://app.smartsuite.com/form/sz7b6s9h/W25uwWYJhE'}
+$('pyModes').onclick=e=>{const m=e.target.dataset&&e.target.dataset.m;if(m)mode(m)};
+$('pyRateReload').onclick=e=>{e.preventDefault();$('pyRateFrame').src='https://app.smartsuite.com/form/sz7b6s9h/W25uwWYJhE?'+Date.now()};
+$('pySite').onchange=()=>{names();list()};$('pyWe').onchange=()=>{if($('pyWe').value)$('pyWe').value=weekEnd($('pyWe').value);list()};
+$('pyAllWk').onchange=list;$('pyAllSite').onchange=list;$('pyLoad').onclick=list;$('pySave').onclick=save;$('pyClear').onclick=()=>{clearForm();$('pyMsg').textContent=''};
+$('pyCsv').onclick=()=>{if(!PY.rows.length)return alert('Load adjustments first.');const H=['id','site','we','name','pid','type','date','hours','amount','reason','by','status','savedAt'];
+  const s=[['ID','Site','Week Ending','Employee','Payroll ID','Type','Date Worked','Hours','Amount','Reason','Entered By','Status','Saved At']].concat(PY.rows.map(r=>H.map(k=>r[k]??''))).map(r=>r.map(v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv'}));a.download='payroll_adjustments_'+today()+'.csv';a.click()};
+$('pyPwGo').onclick=async()=>{const e=$('pyPwErr');e.textContent='Checking…';try{const r=await fetch('/api/unlock',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('pyPwIn').value})});const o=await r.json();if(!o.ok)throw new Error(o.error||'Wrong password');WELOCK.set({token:o.token,exp:o.exp});$('pyPw').style.display='none';e.textContent='';$('pyPwIn').value='';list()}catch(x){e.textContent=x.message}};
+$('pyPwIn').onkeydown=ev=>{if(ev.key==='Enter')$('pyPwGo').click()};
+window.PAYTAB={show:()=>{if(!$('pyWe').value)$('pyWe').value=weekEnd(today());if(!$('pyBy').value)$('pyBy').value=store.get('pyBy')||'';loadSched().then(list);if(!WELOCK.get())needPw()}};
+})();
+
 /* ---------- main tabs ---------- */
 (function(){
   const show=t=>{
-    document.body.classList.remove('tab-we','tab-nh','tab-pr','tab-eos','tab-sch','tab-st','tab-att');document.body.classList.add('tab-'+t);
+    document.body.classList.remove('tab-we','tab-nh','tab-pr','tab-eos','tab-sch','tab-st','tab-att','tab-pay');document.body.classList.add('tab-'+t);
     document.getElementById('viewNH').style.display=t==='nh'?'':'none';
     document.getElementById('viewPR').style.display=t==='pr'?'':'none';
     document.getElementById('viewEOS').style.display=t==='eos'?'':'none';
@@ -3139,6 +3241,8 @@ window.ATTTAB={show:()=>{if(!A.loaded&&!A.busy){render();load()}else render()}};
     if(t==='att'&&window.ATTTAB)ATTTAB.show();
     document.getElementById('viewST').style.display=t==='st'?'':'none';
     if(t==='st'&&window.STTAB)STTAB.show();
+    document.getElementById('viewPAY').style.display=t==='pay'?'':'none';
+    if(t==='pay'&&window.PAYTAB)PAYTAB.show();
     document.querySelectorAll('#mainTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
     if(t==='pr'){const f=document.getElementById('prFrame');if(!f.getAttribute('src'))f.src='punches/'}
     if(t==='nh'&&window.NHTAB)NHTAB.render();
