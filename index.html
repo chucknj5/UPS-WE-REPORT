@@ -559,7 +559,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
       <label>Role <select id="scRole"></select></label>
       <label>Shift <select id="scShift"></select></label>
       <label>Search <input id="scQ" placeholder="Name…" style="padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:13px"></label>
-      <label><input type="checkbox" id="scW2" checked> Only worked in last 2 weeks</label>
+      <label title="Punched in uAttend in the last 14 days (live from uAttend, matched by name)"><input type="checkbox" id="scW2" checked> Only worked in last 2 weeks <span id="scW2n" class="hint"></span></label>
     </div>
     <div class="nhf">
       <label>Week ending (Sat) <input type="date" id="scWe"></label>
@@ -2592,12 +2592,23 @@ async function load(action){
     const c=conn(),r=await fetch(c.url+(c.url.includes('?')?'&':'?')+'action='+action+'&token='+encodeURIComponent(c.tok),{cache:'no-store'});
     let j;try{j=await r.json()}catch(e){throw new Error('Google answered with a page instead of data — is the Apps Script deployed with the Schedule update?')}
     if(j.error)throw new Error(j.error);
-    C.rows=parse(j);C.loaded=true;C.pulled=j.pulled||'';
+    C.rows=parse(j);C.loaded=true;C.pulled=j.pulled||'';scW2Apply();if(!C.w2keys)scW2Load();
     say(C.rows.length?`✓ ${C.rows.length.toLocaleString()} people on the schedule${C.pulled?' · last SmartSuite pull '+esc(C.pulled):''}${action==='schedule'?' · saved to Google Sheets (SCHEDULE tab)':''}`:'Nothing saved in Google Sheets yet — click ⟳ Sync from SmartSuite.');
     fill();render();
   }catch(e){say('<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>')}
   finally{clearInterval(tick);C.busy=false;$('scSync').disabled=false}
 }
+// "worked last 2 weeks" = punched in uAttend in the last 14 days (SmartSuite's own flag is only filled in for a few sites)
+const w2n=s=>String(s||'').toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim(),w2A=s=>w2n(s).replace(/ /g,''),w2B=s=>{const p=w2n(s).split(' ');return p.length>1?p[0]+p[p.length-1]:p[0]||''};
+function scW2Apply(){if(!C.w2keys){C.rows.forEach(r=>r.w2=true);return} // until uAttend answers, don't hide anyone
+  let n=0;C.rows.forEach(r=>{r.w2=!!(C.w2keys[w2A(r.name)]||C.w2keys[w2B(r.name)]);if(r.w2)n++});$('scW2n').textContent=`(uAttend: ${n.toLocaleString()} of ${C.rows.length.toLocaleString()})`}
+async function scW2Load(){if(C.w2busy)return;C.w2busy=true;$('scW2n').textContent='(⏳ checking uAttend…)';
+  try{const to=today(),from=addDays(to,-13),ch=[];for(let d=from;d<=to;d=addDays(d,3))ch.push([d,addDays(d,2)<to?addDays(d,2):to]);
+    const pp=await Promise.all(ch.map(([a,b])=>fetch(`/api/punches?start=${a}&end=${b}`,{cache:'no-store'}).then(r=>r.json()).catch(()=>null)));
+    const ok=pp.filter(j=>j&&j.ok);if(!ok.length)throw new Error('uAttend not reachable');const K={};
+    ok.forEach(j=>{const iN=j.data.head.indexOf('NAME');j.data.rows.forEach(r=>{const nm=r[iN];if(nm){K[w2A(nm)]=1;K[w2B(nm)]=1}})});
+    C.w2keys=K;scW2Apply();render()}
+  catch(e){$('scW2n').innerHTML='<span style="color:var(--bad)">(uAttend check failed — filter off)</span>'}finally{C.w2busy=false}}
 function fill(){
   const opt=(id,key,cur,all,sort)=>{const base=C.rows.filter(r=>(key==='site'||!C.site||r.site===C.site));
     const vals=[...new Set(base.map(r=>r[key]))].sort(sort||((a,b)=>a.localeCompare(b)));
