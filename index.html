@@ -335,7 +335,7 @@ body.tab-we.welocked #weLock{display:block}
 .otgrp{margin-top:14px}.otgrp h3{margin:0 0 8px;font-size:15px}.ottbl td,.ottbl th{padding:5px 8px}
 .otbar{position:relative;height:10px;background:#eceef2;border-radius:5px;overflow:visible}.otbar span{display:block;height:100%;border-radius:5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .otbar i{position:absolute;top:-3px;bottom:-3px;width:2px;background:#3b4049}
-@media print{body.print-ia *{visibility:hidden}body.print-ia #iaOut,body.print-ia #iaOut *{visibility:visible}body.print-ia #iaOut{position:absolute;left:0;top:0;width:100%}body.print-ia .iaed{display:none}}
+@media print{body.print-ia *{visibility:hidden}body.print-ia #iaOut,body.print-ia #iaOut *{visibility:visible}body.print-ia #iaOut{position:absolute;left:0;top:0;width:100%}body.print-ia .iaed,body.print-ia .iack,body.print-ia .iasite{display:none}}
 @media print{body.print-ot *{visibility:hidden}body.print-ot #otOut,body.print-ot #otOut *{visibility:visible}body.print-ot #otOut{position:absolute;left:0;top:0;width:100%}body.print-ot .otgrp{break-inside:avoid-page}}
 #viewPAY .eosub{display:flex;gap:6px;margin-bottom:12px}#viewPAY .eosub button{padding:8px 18px;font-weight:800;letter-spacing:.04em;background:#fff;border:1px solid var(--line);color:var(--ink)}
 #viewPAY .eosub button.on{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:inset 0 -3px 0 var(--accent)}#viewPAY .scsave{background:var(--accent);border:0;color:#1a1a1a;font-weight:800}
@@ -583,6 +583,8 @@ body.embed header,body.embed #mainTabs{display:none!important}
         <label>No punch in the last <input type="number" id="iaDays" value="16" min="3" max="45" style="width:60px;padding:6px 8px;border:1px solid var(--line);border-radius:6px"> days</label>
       </div>
       <div class="editbar"><button id="iaPull" class="scsave">⟳ Pull from uAttend</button><button id="iaCsv" class="sec">⬇ CSV</button><button id="iaPrint" class="sec">🖨 Print</button><span id="iaMsg" class="hint"></span></div>
+      <div class="editbar iaarch"><label style="display:flex;align-items:center;gap:6px;font-weight:700"><input type="checkbox" id="iaAll"> Select all</label><button id="iaArch" class="sec" style="border-color:#b42318;color:#b42318">🗄 Move selected to ARCHIVED (SmartSuite)</button><span id="iaSel" class="hint">0 selected</span><span id="iaArchMsg" style="font-size:12px"></span></div>
+      <div id="iaPw" class="banner" style="display:none;margin-top:8px">🔒 Needs the W.E. Report password. <input type="password" id="iaPwIn" placeholder="Password" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px;width:150px"> <button id="iaPwGo" class="sec">Unlock &amp; archive</button> <span id="iaPwErr" style="color:var(--bad)"></span></div>
       <div class="otkpis" id="iaKpi"></div>
     </div>
     <div id="iaOut"></div>
@@ -2856,12 +2858,37 @@ function iaRender(){
     const tot=pool.filter(r=>r.site===site).length;
     list.forEach(r=>IA.csv.push([site,r.name,r.shift,r.dept,r.pos,r.role,r.offTxt||'',r.w2?'Yes':'No','Yes']));
     return `<div class="card otgrp"><h3>${esc(site)} <span class="hint">— ${list.length} of ${tot} on the schedule have not punched in ${IA.days} days</span></h3><div class="scroll"><table class="ottbl">
-      <tr><th>Name</th><th>Shift</th><th>Department</th><th>Position</th><th>Role</th><th>Days off</th><th></th></tr>
-      ${list.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.shift)}</td><td>${esc(r.dept)}</td><td>${esc(r.pos)}</td><td>${esc(r.role)}</td><td>${esc(r.offTxt||'')}</td><td><button class="mini iaed" data-id="${esc(r.id)}">Edit</button></td></tr>`).join('')}
+      <tr><th style="width:28px"><input type="checkbox" class="iasite" title="Select this site"></th><th>Name</th><th>Shift</th><th>Department</th><th>Position</th><th>Role</th><th>Days off</th><th></th></tr>
+      ${list.map(r=>`<tr><td>${r.id?`<input type="checkbox" class="iack" value="${esc(r.id)}" ${IA.sel.has(r.id)?'checked':''}>`:''}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.shift)}</td><td>${esc(r.dept)}</td><td>${esc(r.pos)}</td><td>${esc(r.role)}</td><td>${esc(r.offTxt||'')}</td><td><button class="mini iaed" data-id="${esc(r.id)}">Edit</button></td></tr>`).join('')}
       </table></div></div>`}).join(''):'<div class="card"><p class="hint">Everyone on the schedule (with these filters) has punched in the window.</p></div>';
   document.querySelectorAll('#iaOut .iaed').forEach(b=>b.onclick=()=>scOpenEdit(b.dataset.id));
+  IA.shown=L.filter(r=>r.id).map(r=>r.id);[...IA.sel].forEach(id=>{if(!IA.shown.includes(id))IA.sel.delete(id)});
+  document.querySelectorAll('#iaOut .iack').forEach(c=>c.onchange=()=>{c.checked?IA.sel.add(c.value):IA.sel.delete(c.value);iaSelUpd()});
+  document.querySelectorAll('#iaOut .iasite').forEach(c=>c.onchange=()=>{c.closest('table').querySelectorAll('.iack').forEach(x=>{x.checked=c.checked;c.checked?IA.sel.add(x.value):IA.sel.delete(x.value)});iaSelUpd()});
+  iaSelUpd();
   $('iaMsg').innerHTML=`✓ ${IA.from} → ${IA.to} · pulled ${IA.pulled} · ${IA.np.toLocaleString()} punches${IA.bad?` · <span style="color:var(--bad)">${IA.bad} day-chunk(s) failed — list may include people who did work</span>`:''}`;
 }
+IA.sel=new Set();IA.shown=[];
+function iaSelUpd(){$('iaSel').textContent=`${IA.sel.size.toLocaleString()} selected`;$('iaAll').checked=IA.shown.length>0&&IA.sel.size===IA.shown.length}
+$('iaAll').onchange=()=>{if($('iaAll').checked)IA.shown.forEach(id=>IA.sel.add(id));else IA.sel.clear();document.querySelectorAll('#iaOut .iack').forEach(c=>c.checked=IA.sel.has(c.value));document.querySelectorAll('#iaOut .iasite').forEach(c=>c.checked=$('iaAll').checked);iaSelUpd()};
+async function scArchive(ids){if(!WELOCK.get())return {needPw:true};
+  const r=await fetch('/api/schsave',{method:'POST',headers:{'content-type':'application/json',...weHdr()},body:JSON.stringify({archive:ids})});const j=await r.json().catch(()=>({error:'bad reply ('+r.status+')'}));
+  if(r.status===401){WELOCK.clear();return {needPw:true}}if(!j.done&&j.error)throw new Error(j.error);return j}
+async function iaArchive(confirmed){const ids=[...IA.sel],m=$('iaArchMsg');if(!ids.length){m.innerHTML='<span style="color:var(--bad)">Tick at least one person.</span>';return}
+  if(!confirmed&&!confirm(`Move ${ids.length} people to ARCHIVED in the SmartSuite Schedule?\n\nTheir shift changes to Archived and they drop off the schedule. You can change it back on each person in SmartSuite.`))return;
+  if(!WELOCK.get()){$('iaPw').style.display='';$('iaPwIn').focus();return}
+  $('iaArch').disabled=true;let done=0,fail=[];
+  try{for(let i=0;i<ids.length;i+=50){const part=ids.slice(i,i+50);m.textContent=`⏳ Archiving ${Math.min(i+50,ids.length)} of ${ids.length} in SmartSuite…`;
+      const j=await scArchive(part);if(j.needPw){$('iaPw').style.display='';m.textContent=done?`${done} archived — unlock to finish the rest.`:'';return}
+      (j.done||[]).forEach(d=>{done++;IA.sel.delete(d.id);const r=C.rows.find(x=>x.id===d.id);if(r){r.shiftRaw='Archived';r.shift='Archived';r.archived=true}});(j.failed||[]).forEach(f=>fail.push(f))}
+    C.rows=C.rows.filter(r=>!r.archived);
+    m.innerHTML=`<b style="color:#1f7a3a">✓ ${done} moved to Archived in SmartSuite.</b>`+(fail.length?` <span style="color:var(--bad)">${fail.length} failed: ${esc(fail.slice(0,3).map(f=>f.name+' — '+f.error).join('; '))}${fail.length>3?'…':''}</span>`:'')+'';
+    fill();iaRender()}
+  catch(e){m.innerHTML=`<span style="color:var(--bad)">✗ ${esc(e.message)}${done?` (after ${done} archived)`:''}</span>`;C.rows=C.rows.filter(r=>!r.archived);iaRender()}
+  finally{$('iaArch').disabled=false}}
+$('iaArch').onclick=()=>iaArchive(false);
+$('iaPwGo').onclick=async()=>{const e=$('iaPwErr');e.textContent='Checking…';try{await scUnlock($('iaPwIn').value);$('iaPw').style.display='none';e.textContent='';$('iaPwIn').value='';iaArchive(true)}catch(x){e.textContent=x.message}};
+$('iaPwIn').onkeydown=ev=>{if(ev.key==='Enter')$('iaPwGo').click()};
 $('iaPull').onclick=iaPull;$('iaDays').onchange=()=>{if(IA.keys&&+$('iaDays').value!==IA.days)iaPull();else iaRender()};
 $('iaCsv').onclick=()=>{if(!IA.csv||IA.csv.length<2)return alert('Nothing to export.');const s=IA.csv.map(r=>r.map(v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv'}));a.download=`not_worked_${IA.days}days_${IA.to}.csv`;a.click()};

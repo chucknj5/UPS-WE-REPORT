@@ -11,6 +11,14 @@ export default async (req) => {
   if (!valid(req)) return json({ ok: false, locked: true, error: "Enter the W.E. Report password to save." }, 401);
   const key = env("NH_WRITE_KEY"); if (!key) return json({ ok: false, error: "NH_WRITE_KEY is not set on Netlify." }, 503);
   let b = {}; try { b = await req.json(); } catch {}
+  if (Array.isArray(b.archive)) { // bulk: move these Schedule records to shift = Archived
+    const ids = b.archive.filter(x => /^[a-f0-9]{24}$/i.test(x)).slice(0, 300);
+    if (!ids.length) return json({ ok: false, error: "nothing to archive" }, 400);
+    try { const r = await fetch(env("NH_SYNC_URL") || URL_DEF, { method: "POST", redirect: "follow", headers: { "content-type": "text/plain" },
+        body: JSON.stringify({ token: env("NH_SYNC_TOKEN") || "ups-K3XJWzFtm6iSQWjP8NhbqZm_", wkey: key, action: "scharchive", ids }) });
+      const j = await r.json(); return json(j, j.ok || (j.done && j.done.length) ? 200 : 502); }
+    catch (e) { return json({ ok: false, error: "Could not reach the Apps Script: " + e.message }, 502); }
+  }
   const items = (Array.isArray(b.items) ? b.items : []).slice(0, 60).map(x => {
     const o = {};
     if (/^[a-f0-9]{24}$/i.test(x.id || "")) o.id = x.id;
