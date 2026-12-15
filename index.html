@@ -341,6 +341,12 @@ body.tab-we.welocked #weLock{display:block}
 #viewPAY .eosub button.on{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:inset 0 -3px 0 var(--accent)}#viewPAY .scsave{background:var(--accent);border:0;color:#1a1a1a;font-weight:800}
 .pyform{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 14px}.pyform label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}
 .pyform input,.pyform select,.pyform textarea{padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:13px;font-weight:400}.pyform .wide{grid-column:span 2}.pyform .chk{flex-direction:row;flex-wrap:wrap;gap:8px 24px;font-weight:600}.pyform .chk span{display:flex;align-items:center;gap:6px}.pyform .full{grid-column:1/-1}
+#viewATT td.atclk{cursor:pointer}#viewATT td.atclk:hover{outline:2px solid var(--accent);outline-offset:-2px}
+#viewATT td.atmkd{background:#fff3e0!important}.atmk{font-size:9.5px;font-weight:800;color:#c2410c;line-height:1.1;margin-top:1px;white-space:nowrap}
+.atmenu{position:absolute;z-index:60;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;width:220px}
+.atmenu .atmh{font-size:11.5px;font-weight:800;padding:4px 6px 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.atmenu button{display:flex;justify-content:space-between;width:100%;text-align:left;background:#fff;border:0;padding:7px 8px;border-radius:6px;font-weight:600;font-size:13px;cursor:pointer;color:var(--ink)}
+.atmenu button:hover{background:#f1f3f6}.atmenu button.on{background:#ff7a00;color:#fff}.atmenu button span{opacity:.6}.atmenu button.clr{color:var(--bad);border-top:1px solid var(--line);border-radius:0 0 6px 6px}
 #nhTip{position:fixed;pointer-events:none;background:#1d2025;color:#fff;font-size:12px;padding:8px 10px;border-radius:6px;display:none;z-index:20;line-height:1.55}
 body.embed header,body.embed #mainTabs{display:none!important}
 #viewST .kpis{margin:18px 0 0}
@@ -753,10 +759,12 @@ body.embed header,body.embed #mainTabs{display:none!important}
       <label><input type="checkbox" id="atW2" checked> Only people who punched in the last 2 weeks (+ new hires)</label>
     </div>
   </div>
+  <div id="atPw" class="banner" style="display:none;margin-top:12px">🔒 Marking late / sent home needs the W.E. Report password. <input type="password" id="atPwIn" placeholder="Password" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px;width:150px"> <button id="atPwGo" class="sec">Unlock</button> <span id="atPwErr" style="color:var(--bad)"></span></div>
+  <div id="atMenu" class="atmenu" style="display:none"></div>
   <div class="kpis" id="atKpis" style="margin-top:18px"></div>
   <div class="card" style="margin-top:18px"><h2>By day</h2><div class="scroll"><table id="atDays"></table></div></div>
   <div class="card" style="margin-top:18px"><h2 id="atNewH">New hires — started in the last 5 days</h2><p class="sub">Matched by name to the SmartSuite New Hires list: start date in the last 5 days, status STARTED or SCHEDULED TO START.</p><div class="scroll" style="max-height:520px"><table id="atNew"></table></div></div>
-  <div class="card" style="margin-top:18px"><h2 id="atListH">Attendance by person</h2><p class="sub">✓ punched · <b style="color:var(--bad)">✗</b> missed (points) · OFF day off · <b style="color:#1e90ff">W</b> worked on a day off · … today, pending · — before start date</p><div class="scroll" style="max-height:760px"><table id="atList"></table></div></div>
+  <div class="card" style="margin-top:18px"><h2 id="atListH">Attendance by person</h2><p class="sub">✓ punched · <b style="color:var(--bad)">✗</b> missed (points) · OFF day off · <b style="color:#1e90ff">W</b> worked on a day off · … today, pending · — before start date. <b>Click a day</b> to mark Arrived late / Late sent home / Left early / Sent home staffing / Sent home issue / Sent home no ID — <b>½ point each</b> (saved to Google Sheets; needs the W.E. password).</p><div class="scroll" style="max-height:760px"><table id="atList"></table></div></div>
   </div>
   <div id="atPip" style="display:none">
     <div class="card">
@@ -3050,6 +3058,7 @@ async function load(){
       j.data.rows.forEach(r=>{const d=String(r[iI]||r[iD]||'').slice(0,10);if(!d)return;np++;
         [keyA(r[iN]),keyB(r[iN])].forEach(k=>{if(!k)return;const o=A.punch[k]=A.punch[k]||{};(o[d]=o[d]||[]).push({t:r[iT],site:r[iS],dept:r[iDp]})})})});
     const bad=pp.filter(j=>!j||!j.ok).length;
+    await amLoad();
     A.loaded=true;fill();render();
     say(`✓ ${A.sched.length.toLocaleString()} on the schedule · ${np.toLocaleString()} punches ${from} → ${last} (prior week used to tell who is active)${bad?` · <span style="color:var(--bad)">${bad} punch request(s) failed — some days may be incomplete</span>`:''}`);
   }catch(e){say('<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>')}
@@ -3080,28 +3089,51 @@ function render(){
       if(d>td)s='future';else if(before)s='before';else if(p.notOnSch)s=worked?'in':(d===td?'pending':'none');
       else if(isOff)s=worked?'woff':'off';else if(worked)s='in';else s=d===td?'pending':'miss';
       const T=dayTot[i];if(s==='in'||s==='miss'||s==='pending'){if(!p.notOnSch)T.sch++}if(s==='in')T.in++;if(s==='miss')T.miss++;if(s==='off')T.off++;if(s==='woff')T.wOff++;return s});
-    p.miss=p.cells.filter(s=>s==='miss').length;p.points=p.miss*pts;p.inN=p.cells.filter(s=>s==='in'||s==='woff').length});
+    p.miss=p.cells.filter(s=>s==='miss').length;p.mk=dates.map(d=>A.marks[amKey(p,d)]||'');p.mkN=p.mk.filter(Boolean).length;p.points=p.miss*pts+p.mkN*AM_PT;p.inN=p.cells.filter(s=>s==='in'||s==='woff').length});
   const shown=A.onlyPts?people.filter(p=>p.points>0):people;
   const tot=dayTot.reduce((a,x)=>({sch:a.sch+x.sch,in:a.in+x.in,miss:a.miss+x.miss}),{sch:0,in:0,miss:0});
   const past=tot.in+tot.miss;
   $('atKpis').innerHTML=[['Attendance',past?Math.round(tot.in/past*1000)/10+'%':'—','punched ÷ scheduled (past days)'],['Missed days',tot.miss,'scheduled, no punch'],['People with points',people.filter(p=>p.points>0).length,`${pts} pt per missed day`],
-    ['Total points',people.reduce((a,p)=>a+p.points,0),'this week'],['New hires (5 days)',people.filter(p=>p.cat==='new').length,people.filter(p=>p.cat==='new'&&p.notOnSch).length+' not on schedule yet'],['People',people.length,'matching the filters']]
+    ['Late / sent home',people.reduce((a,p)=>a+p.mkN,0),AM_PT+' pt each'],['Total points',people.reduce((a,p)=>a+p.points,0),'this week'],['New hires (5 days)',people.filter(p=>p.cat==='new').length,people.filter(p=>p.cat==='new'&&p.notOnSch).length+' not on schedule yet'],['People',people.length,'matching the filters']]
     .map(x=>`<div class="kpi"><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="s">${x[2]}</div></div>`).join('');
   const hdr=dates.map((d,i)=>`<th class="c${d===td?' attoday':''}">${DAYS[i].slice(0,3)} ${d.slice(5,7)}/${d.slice(8)}</th>`).join('');
   $('atDays').innerHTML=`<tr><th></th>${hdr}</tr>`+[['Scheduled','sch'],['Punched','in'],['Missed','miss'],['Off','off'],['Worked on day off','wOff']].map(([l,k])=>`<tr><td><b>${l}</b></td>${dayTot.map((x,i)=>`<td class="c ${k==='miss'&&x[k]?'atmiss':''}">${dates[i]>td?'':x[k]}</td>`).join('')}</tr>`).join('')+
     `<tr><td><b>Attendance %</b></td>${dayTot.map((x,i)=>{const p=x.in+x.miss;return `<td class="c">${dates[i]>=td||!p?'':Math.round(x.in/p*1000)/10+'%'}</td>`}).join('')}</tr>`;
   const SYM={in:'✓',miss:'✗',off:'OFF',woff:'W',pending:'…',before:'—',future:'',none:''};
-  const row=p=>`<tr><td><b>${esc(p.name)}</b>${p.cat==='new'?` <span class="attag">NEW · started ${p.nh.start.slice(5).replace('-','/')}</span>`:''}${p.notOnSch?' <span class="attag" style="background:#a3a8b2">not on schedule</span>':''}</td><td>${esc(p.site.replace(/^Site\s+/,''))}</td><td>${esc(p.shift)}</td><td>${esc(p.dept)}</td>${p.cells.map((s,i)=>`<td class="c at-${s}${dates[i]===td?' attoday':''}">${SYM[s]}</td>`).join('')}<td class="c"><b>${p.miss||''}</b></td><td class="c ${p.points?'atmiss':''}"><b>${p.points||''}</b></td></tr>`;
-  const head=`<tr><th>Name</th><th>Site</th><th>Shift</th><th>Department</th>${hdr}<th class="c">Missed</th><th class="c">Points</th></tr>`;
+  const row=p=>`<tr><td><b>${esc(p.name)}</b>${p.cat==='new'?` <span class="attag">NEW · started ${p.nh.start.slice(5).replace('-','/')}</span>`:''}${p.notOnSch?' <span class="attag" style="background:#a3a8b2">not on schedule</span>':''}</td><td>${esc(p.site.replace(/^Site\s+/,''))}</td><td>${esc(p.shift)}</td><td>${esc(p.dept)}</td>${p.cells.map((s,i)=>{const k=amKey(p,dates[i]),mk=p.mk[i],can=dates[i]<=td&&s!=='before';return `<td class="c at-${s}${dates[i]===td?' attoday':''}${can?' atclk':''}${mk?' atmkd':''}"${can?` data-k="${esc(k)}" data-n="${esc(p.name)}" data-s="${esc(p.site)}" data-d="${dates[i]}"`:''}>${SYM[s]}${mk?`<div class="atmk" title="${esc(mk)} — ½ pt">${AM_AB[mk]||esc(mk)}</div>`:''}</td>`}).join('')}<td class="c"><b>${p.miss||''}</b></td><td class="c">${p.mkN||''}</td><td class="c ${p.points?'atmiss':''}"><b>${p.points||''}</b></td></tr>`;
+  const head=`<tr><th>Name</th><th>Site</th><th>Shift</th><th>Department</th>${hdr}<th class="c">Missed</th><th class="c" title="Late / left early / sent home — ½ pt each">Late/SH</th><th class="c">Points</th></tr>`;
   const srt=(a,b)=>b.points-a.points||siteNum(a.site)-siteNum(b.site)||a.name.localeCompare(b.name);
   const newOnes=shown.filter(p=>p.cat==='new').sort((a,b)=>b.nh.start.localeCompare(a.nh.start)||a.name.localeCompare(b.name));
   $('atNewH').textContent=`New hires — started in the last 5 days (${newOnes.length})`;
-  $('atNew').innerHTML=head+(newOnes.length?newOnes.map(row).join(''):'<tr><td colspan="13" style="color:var(--mute)">None</td></tr>');
+  $('atNew').innerHTML=head+(newOnes.length?newOnes.map(row).join(''):'<tr><td colspan="14" style="color:var(--mute)">None</td></tr>');
   const list=shown.filter(p=>p.cat!=='new').sort(srt);
   $('atListH').textContent=`Attendance by person — regular (${list.length})`;
-  $('atList').innerHTML=head+(list.length?list.slice(0,3000).map(row).join(''):'<tr><td colspan="13" style="color:var(--mute)">Nobody matches</td></tr>');
-  A.csv=[['Category','Name','Site','Shift','Department',...dates,'Missed','Points','Start date']].concat(shown.sort(srt).map(p=>[p.cat==='new'?'New hire (5 days)':'Regular',p.name,p.site,p.shift,p.dept,...p.cells.map(s=>({in:'PUNCHED',miss:'MISSED',off:'OFF',woff:'WORKED ON OFF DAY',pending:'PENDING',before:'',future:'',none:''}[s])),p.miss,p.points,p.nh?p.nh.start:'']));
+  $('atList').innerHTML=head+(list.length?list.slice(0,3000).map(row).join(''):'<tr><td colspan="14" style="color:var(--mute)">Nobody matches</td></tr>');
+  A.csv=[['Category','Name','Site','Shift','Department',...dates,'Missed','Late/Sent home','Points','Start date']].concat(shown.sort(srt).map(p=>[p.cat==='new'?'New hire (5 days)':'Regular',p.name,p.site,p.shift,p.dept,...p.cells.map((s,i)=>[({in:'PUNCHED',miss:'MISSED',off:'OFF',woff:'WORKED ON OFF DAY',pending:'PENDING',before:'',future:'',none:''}[s]),p.mk[i]].filter(Boolean).join(' · ')),p.miss,p.mkN,p.points,p.nh?p.nh.start:'']));
 }
+/* --- late / sent-home marks (½ pt each), saved to Google Sheets via /api/attmark --- */
+const AM_PT=0.5,AM_LIST=['Arrived late','Late sent home','Left early','Sent home staffing','Sent home issue','Sent home no ID'];
+const AM_AB={'Arrived late':'LATE','Late sent home':'LATE SH','Left early':'LEFT EARLY','Sent home staffing':'SH STAFF','Sent home issue':'SH ISSUE','Sent home no ID':'SH NO ID'};
+const amKey=(p,d)=>keyA(p.name)+'|'+(p.site||'')+'|'+d;
+A.marks={};
+async function amLoad(){A.marks={};try{const j=await (await fetch('/api/attmark?we='+A.we,{cache:'no-store'})).json();if(j.ok)(j.rows||[]).forEach(r=>{A.marks[r.key]=r.mark})}catch(e){}}
+let amCur=null;document.body.appendChild($('atMenu'));
+function amClose(){$('atMenu').style.display='none';amCur=null}
+function amOpen(td){const k=td.dataset.k;amCur={k,name:td.dataset.n,site:td.dataset.s,date:td.dataset.d};const cur=A.marks[k]||'';
+  $('atMenu').innerHTML=`<div class="atmh">${esc(td.dataset.n)} · ${td.dataset.d.slice(5).replace('-','/')}</div>`+AM_LIST.map(m=>`<button data-m="${esc(m)}" class="${m===cur?'on':''}">${esc(m)} <span>½</span></button>`).join('')+(cur?'<button data-m="" class="clr">✕ Clear mark</button>':'');
+  const r=td.getBoundingClientRect(),M=$('atMenu');M.style.display='block';M.style.left=Math.min(window.scrollX+r.left,window.scrollX+document.documentElement.clientWidth-230)+'px';M.style.top=(window.scrollY+r.bottom+4)+'px'}
+async function amSet(mark){const c=amCur;if(!c)return;amClose();
+  if(!WELOCK.get()){A.pendMark={...c,mark};$('atPw').style.display='';$('atPwIn').focus();return}
+  const old=A.marks[c.k]||'';if(mark)A.marks[c.k]=mark;else delete A.marks[c.k];render();say(`⏳ Saving ${mark||'clear'} for ${esc(c.name)}…`);
+  try{const r=await fetch('/api/attmark',{method:'POST',headers:{'content-type':'application/json',...weHdr()},body:JSON.stringify({m:{key:c.k,name:c.name,site:c.site,date:c.date,mark,by:''}})});const j=await r.json().catch(()=>({}));
+    if(r.status===401){WELOCK.clear();A.pendMark={...c,mark};$('atPw').style.display='';throw new Error('password needed')}if(!j.ok)throw new Error(j.error||'save failed');
+    say(`✓ ${esc(c.name)} ${c.date.slice(5).replace('-','/')}: ${mark?esc(mark)+' (½ pt)':'mark cleared'} — saved to Google Sheets`)}
+  catch(e){if(old)A.marks[c.k]=old;else delete A.marks[c.k];render();say('<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>')}}
+$('atMenu').onclick=e=>{const b=e.target.closest('button');if(b)amSet(b.dataset.m)};
+document.addEventListener('click',e=>{const td=e.target.closest&&e.target.closest('#viewATT td.atclk');if(td){e.stopPropagation();amOpen(td);return}if(!e.target.closest||!e.target.closest('#atMenu'))amClose()});
+$('atPwGo').onclick=async()=>{const e=$('atPwErr');e.textContent='Checking…';try{const r=await fetch('/api/unlock',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('atPwIn').value})});const o=await r.json();if(!o.ok)throw new Error(o.error||'Wrong password');
+  WELOCK.set({token:o.token,exp:o.exp});$('atPw').style.display='none';e.textContent='';$('atPwIn').value='';if(A.pendMark){const p=A.pendMark;A.pendMark=null;amCur=p;amSet(p.mark)}}catch(x){e.textContent=x.message}};
+$('atPwIn').onkeydown=ev=>{if(ev.key==='Enter')$('atPwGo').click()};
 $('atLoad').onclick=load;
 $('atCsv').onclick=()=>{if(!A.csv)return;const t=A.csv.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='Attendance_WE_'+A.we+'.csv';a.click()};
 $('atWe').onchange=e=>{A.we=e.target.value?weekEnd(e.target.value):weekEnd(today());A.loaded=false;load()};
