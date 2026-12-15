@@ -3251,7 +3251,7 @@ async function ovLoad(){const key=A.we+'|'+OV.weeks;if(OV.busy||OV.key===key){ov
   catch(e){msg('✗ '+e.message)}finally{clearInterval(tick);OV.busy=false}}
 function ovRender(){const out=$('ovOut');if(!out)return;if(!OV.P||OV.key!==A.we+'|'+OV.weeks){out.innerHTML='';if(!OV.busy)ovLoad();return}
   const act=[OV.from,A.we<today()?A.we:today()],tot={};
-  OV.wks.forEach(we=>atCalc(we,OV.P,OV.M,act).forEach(p=>{const k=keyA(p.name)+'|'+p.site,o=tot[k]=tot[k]||{...p,points:0,miss:0,mkN:0,wk:0,sch:0,inN:0};o.points+=p.points;o.miss+=p.miss;o.mkN+=p.mkN;o.sch+=p.sch;o.inN+=p.inN;if(p.points>0)o.wk++}));
+  OV.wks.forEach(we=>atCalc(we,OV.P,OV.M,[addDays(we,-13),we<today()?we:today()]).forEach(p=>{const k=keyA(p.name)+'|'+p.site,o=tot[k]=tot[k]||{...p,points:0,miss:0,mkN:0,wk:0,sch:0,inN:0};o.points+=p.points;o.miss+=p.miss;o.mkN+=p.mkN;o.sch+=p.sch;o.inN+=p.inN;if(p.points>0)o.wk++}));
   const L=Object.values(tot).filter(p=>p.points>0).sort((a,b)=>b.points-a.points||b.mkN-a.mkN||a.name.localeCompare(b.name)).slice(0,10);OV.list=L;
   const md=d=>d.slice(5).replace('-','/');$('ovMsg').textContent=`${md(OV.from)} → ${md(OV.wks[0])}${OV.bad?` · ${OV.bad} punch request(s) failed`:''}`;
   out.innerHTML=`<div class="scroll"><table><tr><th>#</th><th>Name</th><th>Site</th><th>Shift</th><th>Department</th><th class="c">Weeks with points</th><th class="c">Missed</th><th class="c">Late/SH</th><th class="c">Attendance</th><th class="c">Total points</th></tr>`+
