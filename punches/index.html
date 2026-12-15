@@ -86,6 +86,7 @@ th{background:var(--brand);color:#fff;font-size:11px;text-transform:uppercase;le
   <div class="bar" id="filters">
     <b>SITE</b><span id="siteChips"></span>
     <b style="margin-left:8px">DEPT</b><select id="dept"><option value="">All departments</option></select>
+    <b style="margin-left:8px">SHIFT</b><select id="shift" title="Shift from the SmartSuite schedule; if the person is not on it, from the IN time (AM 2a–11:59a, PM 12p–9:59p, NIGHT 10p–1:59a)"><option value="">All shifts</option></select>
     <input id="q" placeholder="Search name…" style="min-width:160px">
     <label class="hint" style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="byLine"> Group by line (Sort / Transfer / …)</label>
     <span id="issCfg" class="hint" style="display:none">Too long over <input id="maxH" type="number" value="12" step="0.5" style="width:60px"> hrs · Double if INs within <input id="dblM" type="number" value="10" style="width:52px"> min · Short under <input id="minM" type="number" value="5" style="width:52px"> min</span>
@@ -108,7 +109,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 function lineOf(dept){const u=(dept||'').toUpperCase();
   if(/ROADIE/.test(u))return'ROADIES';if(/OFFICE|ADMIN|CLERK/.test(u))return'OFFICE';if(/TRANSPORT/.test(u))return'TRANSPORTATION';
   if(/SORT/.test(u))return'SORT';if(/TRANSF/.test(u))return'TRANSFER';if(/PRO|PRS/.test(u))return'PROCESSING';return'JANITOR/OTHER'}
-const S={rows:[],day:iso(new Date()),tab:'board',sites:new Set(LS.get('pb_sites',[])),dept:'',q:'',byLine:LS.get('pb_line',false),pulled:null,loadedAt:null,sort:{k:'issue',d:1},tc:{day:null,rows:[],busy:false,msg:'',at:null}};
+const S={rows:[],day:iso(new Date()),tab:'board',sites:new Set(LS.get('pb_sites',[])),dept:'',shift:'',q:'',byLine:LS.get('pb_line',false),pulled:null,loadedAt:null,sort:{k:'issue',d:1},tc:{day:null,rows:[],busy:false,msg:'',at:null}};
 
 /* ---------- Google Sheets link ---------- */
 let CLOUD=LS.get('pb_cloud',{url:'',token:''});
@@ -159,8 +160,20 @@ function isToday(){return S.day===iso(new Date())}
 function nowRef(){return isToday()?new Date():new Date(S.day+'T23:59:59')}
 const hrsSince=p=>p.inAt?(nowRef()-p.inAt)/36e5:0;
 function inNow(p){return p.inAt&&!p.outT&&p.inAt<=nowRef()&&hrsSince(p)<=+$('maxH').value+4}
+/* ---------- shift: from the SmartSuite schedule (via the Sheet), else from the IN time ---------- */
+const SHF={map:null,busy:false};
+const nmA=s=>String(s||'').toLowerCase().replace(/[^a-z]/g,''),nmB=s=>{const p=String(s||'').toLowerCase().replace(/[^a-z ]/g,' ').trim().split(/\s+/);return p.length>1?p[0]+p[p.length-1]:p[0]||''};
+function shiftOfP(p){if(p.shf)return p.shf;let v=SHF.map&&(SHF.map[nmA(p.name)]||SHF.map[nmB(p.name)]);
+  if(!v){const h=p.inAt?p.inAt.getHours():null;v=h==null?'(unknown)':h>=2&&h<12?'AM':h>=12&&h<22?'PM':'NIGHT'}
+  if(SHF.map)p.shf=v;return v}
+async function loadShifts(){if(SHF.busy||SHF.map)return;SHF.busy=true;
+  try{const g=k=>{try{return localStorage.getItem('we_'+k)}catch(e){return null}},url=g('nhUrl')||STEMB.url,tok=g('nhTok')||STEMB.tok;
+    const j=await (await fetch(url+(url.includes('?')?'&':'?')+'action=schedulesheet&token='+encodeURIComponent(tok),{cache:'no-store'})).json();if(j.error)throw new Error(j.error);
+    const iN=j.head.indexOf('NAME'),iS=j.head.indexOf('SHIFT'),m={};
+    j.rows.forEach(r=>{let sh=String(r[iS]||'').trim();if(!sh||/archiv|dnr/i.test(sh))return;const u=sh.toUpperCase();sh=u==='AM'||u==='PM'||u==='MID'?u:u==='HUB'?'Hub':sh;m[nmA(r[iN])]=m[nmA(r[iN])]||sh;m[nmB(r[iN])]=m[nmB(r[iN])]||sh});
+    SHF.map=m;S.rows.forEach(p=>delete p.shf);render()}catch(e){}finally{SHF.busy=false}}
 function visible(rows){const q=S.q.toLowerCase();
-  return rows.filter(p=>(!S.sites.size||S.sites.has(p.site))&&(!S.dept||p.dept===S.dept)&&(!q||p.name.toLowerCase().includes(q)))}
+  return rows.filter(p=>(!S.sites.size||S.sites.has(p.site))&&(!S.dept||p.dept===S.dept)&&(!S.shift||shiftOfP(p)===S.shift)&&(!q||p.name.toLowerCase().includes(q)))}
 function issues(){
   const maxH=+$('maxH').value||12,dblM=+$('dblM').value||10,minM=+$('minM').value||5,out=[];
   const day=S.rows.filter(p=>(p.inD||p.date)===S.day||(!p.outT&&p.inD<S.day));
@@ -193,6 +206,9 @@ function render(){
   $('siteChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const s=c.dataset.s;if(s==='*')S.sites.clear();else S.sites.has(s)?S.sites.delete(s):S.sites.add(s);LS.set('pb_sites',[...S.sites]);S.dept='';render()});
   const depts=[...new Set(dayRows.filter(p=>!S.sites.size||S.sites.has(p.site)).map(p=>p.dept))].sort();
   $('dept').innerHTML='<option value="">All departments</option>'+depts.map(d=>`<option ${d===S.dept?'selected':''}>${esc(d)}</option>`).join('');
+  const SO=['AM','MID','PM','NIGHT','Hub'],shs=[...new Set(dayRows.filter(p=>(!S.sites.size||S.sites.has(p.site))&&(!S.dept||p.dept===S.dept)).map(shiftOfP))].sort((a,b)=>{const i=SO.indexOf(a),j=SO.indexOf(b);return(i<0?9:i)-(j<0?9:j)||a.localeCompare(b)});
+  if(S.shift&&!shs.includes(S.shift))shs.push(S.shift);
+  $('shift').innerHTML='<option value="">All shifts</option>'+shs.map(d=>`<option ${d===S.shift?'selected':''}>${esc(d)}</option>`).join('');
   $('byLine').checked=S.byLine;$('issCfg').style.display=S.tab==='issues'?'':'none';
   const iss=issues();$('issN').style.display=iss.length?'':'none';$('issN').textContent=iss.length;
   const tcN=S.tc.day===S.day?new Set(S.tc.rows.map(r=>r.pay||r.name)).size:0;$('outN').style.display=tcN?'':'none';$('outN').textContent=tcN;
@@ -215,7 +231,7 @@ function hrView(rows){
   const lab=h=>(h%12||12)+(h<12?'a':'p');
   if(!cols.length||!peak)return '<div class="empty">No one punched in for this selection.</div>';
   let h=`<div class="kpis"><div class="kpi"><div class="l">Peak headcount</div><div class="v in">${peak}</div></div><div class="kpi"><div class="l">Peak hour</div><div class="v">${lab(cols[pk].h)}</div></div><div class="kpi"><div class="l">${isToday()?'In now':'Last hour'}</div><div class="v">${T[T.length-1]}</div></div><div class="kpi"><div class="l">Departments</div><div class="v">${depts.length}</div></div></div>`;
-  h+=`<div class="hint" style="margin:0 0 8px">Headcount in the building at the top of each hour (punched in, not yet out). Use the SITE chips and DEPT filter above.</div>`;
+  h+=`<div class="hint" style="margin:0 0 8px">Headcount in the building at the top of each hour (punched in, not yet out). Use the SITE chips, DEPT and SHIFT filters above.</div>`;
   // bar chart
   const bw=34,ch=130;
   h+=`<div class="scroll" style="margin-bottom:14px"><svg width="${cols.length*bw+10}" height="${ch+28}" style="background:#fff;border:1px solid var(--line);border-radius:8px">`+
@@ -388,6 +404,7 @@ function cfgDialog(){
 $('day').value=S.day;
 $('day').onchange=()=>{S.day=$('day').value||iso(new Date());load(false)};
 $('dept').onchange=()=>{S.dept=$('dept').value;render()};
+$('shift').onchange=()=>{S.shift=$('shift').value;render()};
 $('q').oninput=()=>{S.q=$('q').value;render()};
 $('byLine').onchange=()=>{S.byLine=$('byLine').checked;LS.set('pb_line',S.byLine);render()};
 ['maxH','dblM','minM'].forEach(id=>$(id).onchange=render);
@@ -395,7 +412,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{S.tab=t.dataset.t;re
 $('btnSync').onclick=()=>{load(true);loadST()};
 $('btnCfg').onclick=cfgDialog;
 setInterval(()=>{if($('auto').checked&&!busy&&document.visibilityState==='visible'){if(isToday())load(false);else render();loadST()}},5*60000);
-loadST();
+loadST();loadShifts();
 setInterval(()=>{if(S.tab==='board'&&isToday()&&!busy)render()},60000); // keep "hours so far" ticking
 let LIVE=false; // true when this site has the /api/punches function (live straight from uAttend)
 (async()=>{
