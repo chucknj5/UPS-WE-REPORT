@@ -340,7 +340,7 @@ body.tab-we.welocked #weLock{display:block}
 #viewPAY .eosub{display:flex;gap:6px;margin-bottom:12px}#viewPAY .eosub button{padding:8px 18px;font-weight:800;letter-spacing:.04em;background:#fff;border:1px solid var(--line);color:var(--ink)}
 #viewPAY .eosub button.on{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:inset 0 -3px 0 var(--accent)}#viewPAY .scsave{background:var(--accent);border:0;color:#1a1a1a;font-weight:800}
 .pyform{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 14px}.pyform label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}
-.pyform input,.pyform select,.pyform textarea{padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:13px;font-weight:400}.pyform .wide{grid-column:span 2}.pyform .chk{flex-direction:row;flex-wrap:wrap;gap:8px 24px;font-weight:600}.pyform .chk span{display:flex;align-items:center;gap:6px}.pyform .full{grid-column:1/-1}
+.pyform input,.pyform select,.pyform textarea{padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:13px;font-weight:400}.pygrid td{padding:3px 4px}.pygrid input,.pygrid select{padding:5px 6px;border:1px solid var(--line);border-radius:5px;font:inherit;font-size:12.5px;width:100%;box-sizing:border-box}.pygrid tr.gbad td{background:#fde8e8}.pygrid .gn{white-space:nowrap;font-size:11px}.pyform .wide{grid-column:span 2}.pyform .chk{flex-direction:row;flex-wrap:wrap;gap:8px 24px;font-weight:600}.pyform .chk span{display:flex;align-items:center;gap:6px}.pyform .full{grid-column:1/-1}
 #viewATT td.atclk{cursor:pointer}#viewATT td.atclk:hover{outline:2px solid var(--accent);outline-offset:-2px}
 #viewATT td.atmkd{background:#fff3e0!important}.atmk{font-size:9.5px;font-weight:800;color:#c2410c;line-height:1.1;margin-top:1px;white-space:nowrap}
 .atmenu{position:absolute;z-index:60;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;width:220px}
@@ -666,18 +666,14 @@ body.embed header,body.embed #mainTabs{display:none!important}
       <div class="pyform">
         <label>Site *<select id="pySite"><option value="">Pick a site…</option></select></label>
         <label>Week ending (Sat) *<input type="date" id="pyWe"></label>
-        <label class="wide">Employee *<input id="pyName" list="pyNames" placeholder="Start typing a name…" autocomplete="off"></label>
-        <label>Payroll / uAttend ID<input id="pyPid"></label>
-        <label>Type *<select id="pyType"><option value="">Pick…</option><option>Missed punch</option><option>Add hours</option><option>Deduct hours</option><option>Bonus</option><option>Retro pay</option><option>Holiday pay</option><option>Shift differential</option><option>Rate correction</option><option>Other</option></select></label>
-        <label>Date worked<input type="date" id="pyDate"></label>
-        <label>Hours (+/−)<input type="number" step="0.01" id="pyHrs"></label>
-        <label>Amount $ (+/−)<input type="number" step="0.01" id="pyAmt"></label>
-        <label>Status<select id="pyStatus"><option>Pending</option><option>Approved</option><option>Entered in payroll</option><option>Denied</option></select></label>
         <label>Entered by<input id="pyBy"></label>
-        <label class="full">Reason / notes<textarea id="pyReason" rows="2" placeholder="e.g. forgot to punch out 12/3, left 11:30pm per supervisor"></textarea></label>
+        <label>Status for new rows<select id="pyStatus"><option>Pending</option><option>Approved</option><option>Entered in payroll</option><option>Denied</option></select></label>
       </div>
+      <p class="hint" style="margin:10px 0 6px">Fill one line per adjustment — blank lines are skipped. Tip: copy rows from Excel / Google Sheets (Employee, ID, Type, Date, Hours, Amount, Reason) and paste into any Employee box.</p>
+      <div class="scroll"><table class="pygrid" id="pyGrid"><thead><tr><th>#</th><th style="min-width:200px">Employee *</th><th>Payroll / uAttend ID</th><th>Type *</th><th>Date worked</th><th>Hours ±</th><th>Amount $ ±</th><th style="min-width:240px">Reason / notes</th><th></th></tr></thead><tbody></tbody></table></div>
+      <select id="pyTypeTpl" style="display:none"><option value="">Pick…</option><option>Missed punch</option><option>Add hours</option><option>Deduct hours</option><option>Bonus</option><option>Retro pay</option><option>Holiday pay</option><option>Shift differential</option><option>Rate correction</option><option>Other</option></select>
       <datalist id="pyNames"></datalist>
-      <div class="editbar"><button id="pySave" class="scsave">💾 Save adjustment</button><button id="pyClear" class="sec">Clear / new</button><span id="pyMsg" style="font-size:12px"></span></div>
+      <div class="editbar"><button id="pySave" class="scsave">💾 Save all</button><button id="pyAdd" class="sec">+ 5 rows</button><button id="pyClear" class="sec">Clear grid</button><span id="pyMsg" style="font-size:12px"></span></div>
     </div>
     <div class="card" style="margin-top:16px">
       <h2 id="pyListH">Saved adjustments</h2>
@@ -3248,15 +3244,33 @@ function needPw(){$('pyPw').style.display='';$('pyPwIn').focus()}
 async function api(method,body,qs){if(!WELOCK.get()){needPw();return null}
   const r=await fetch('/api/payadj'+(qs||''),{method,headers:{'content-type':'application/json',...weHdr()},body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({error:'bad reply'}));if(r.status===401){WELOCK.clear();needPw();return null}if(!j.ok)throw new Error(j.error||'failed');return j}
-const FIELDS=[['pySite','site'],['pyWe','we'],['pyName','name'],['pyPid','pid'],['pyType','type'],['pyDate','date'],['pyHrs','hours'],['pyAmt','amount'],['pyStatus','status'],['pyBy','by'],['pyReason','reason']];
-function clearForm(keep){const s=$('pySite').value,w=$('pyWe').value,b=$('pyBy').value;FIELDS.forEach(([id])=>$(id).value='');$('pyStatus').value='Pending';if(keep!==false){$('pySite').value=s;$('pyWe').value=w;$('pyBy').value=b}PY.cur='';$('pySave').textContent='💾 Save adjustment'}
-async function save(){const m=$('pyMsg'),a={id:PY.cur||undefined};FIELDS.forEach(([id,k])=>a[k]=$(id).value.trim());
-  if(a.we)a.we=weekEnd(a.we);
-  if(!a.site||!a.we||!a.name||!a.type){m.innerHTML='<span style="color:var(--bad)">Site, week ending, employee and type are required.</span>';return}
-  if(a.hours===''&&a.amount===''&&!/missed/i.test(a.type)){m.innerHTML='<span style="color:var(--bad)">Enter hours or an amount.</span>';return}
-  m.textContent='⏳ Saving…';$('pySave').disabled=true;
-  try{const j=await api('POST',{adj:a});if(!j){m.textContent='';return}store.set('pySite',a.site);store.set('pyBy',a.by);
-    m.innerHTML=`<b style="color:#1f7a3a">✓ ${PY.cur?'Updated':'Saved'} ${esc(a.name)} (${esc(j.id)})</b>`;clearForm();list()}
+const GCOLS=['name','pid','type','date','hours','amount','reason'];
+function gRow(d){d=d||{};const tr=document.createElement('tr');if(d.id)tr.dataset.id=d.id;
+  tr.innerHTML=`<td class="hint gn"></td><td><input data-c="name" list="pyNames" autocomplete="off"></td><td><input data-c="pid" style="width:110px"></td><td><select data-c="type">${$('pyTypeTpl').innerHTML}</select></td>
+    <td><input data-c="date" type="date"></td><td><input data-c="hours" type="number" step="0.01" style="width:80px"></td><td><input data-c="amount" type="number" step="0.01" style="width:90px"></td><td><input data-c="reason"></td><td><button class="mini gx" title="Remove line">✕</button></td>`;
+  GCOLS.forEach(c=>{const el=tr.querySelector(`[data-c="${c}"]`);if(d[c]!=null&&d[c]!==''){if(c==='type'&&![...el.options].some(o=>o.value===d[c]))el.add(new Option(d[c],d[c]));el.value=d[c]}});
+  tr.querySelector('.gx').onclick=()=>{tr.remove();gNum();if(!$('pyGrid').tBodies[0].rows.length)gAdd(5)};
+  tr.querySelector('[data-c="name"]').addEventListener('paste',gPaste);return tr}
+function gNum(){[...$('pyGrid').tBodies[0].rows].forEach((r,i)=>{r.querySelector('.gn').textContent=i+1+(r.dataset.id?' ✎':'')})}
+function gAdd(n,d){const tb=$('pyGrid').tBodies[0];for(let i=0;i<n;i++)tb.appendChild(gRow(d&&d[i]));gNum()}
+function gRows(){return [...$('pyGrid').tBodies[0].rows].map(tr=>{const o={tr,id:tr.dataset.id||''};GCOLS.forEach(c=>o[c]=tr.querySelector(`[data-c="${c}"]`).value.trim());return o})}
+function gPaste(e){const t=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n]/.test(t))return;e.preventDefault();
+  const lines=t.replace(/\r/g,'').split('\n').filter(l=>l.trim()),tb=$('pyGrid').tBodies[0];let tr=e.target.closest('tr');
+  const tmap=v=>{const opts=[...$('pyTypeTpl').options].map(o=>o.value).filter(Boolean);return opts.find(o=>o.toLowerCase()===String(v).trim().toLowerCase())||v};
+  const dt=v=>{v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);return m?`${m[3].length===2?'20'+m[3]:m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`:''};
+  lines.forEach(l=>{if(!tr){tb.appendChild(gRow());tr=tb.lastElementChild}const c=l.split('\t'),d={name:c[0],pid:c[1],type:c[2]?tmap(c[2]):'',date:dt(c[3]),hours:(c[4]||'').replace(/[^\d.\-]/g,''),amount:(c[5]||'').replace(/[^\d.\-]/g,''),reason:c[6]};
+    const n=gRow(d);if(tr.dataset.id)n.dataset.id=tr.dataset.id;tr.replaceWith(n);tr=n.nextElementSibling});gNum();$('pyMsg').textContent=`Pasted ${lines.length} line(s).`}
+function clearForm(){$('pyGrid').tBodies[0].innerHTML='';gAdd(8);PY.cur=''}
+async function save(){const m=$('pyMsg'),site=$('pySite').value,we=$('pyWe').value?weekEnd($('pyWe').value):'',by=$('pyBy').value.trim(),st=$('pyStatus').value;
+  if(!site||!we){m.innerHTML='<span style="color:var(--bad)">Pick the site and week ending first.</span>';return}
+  const rows=gRows().filter(r=>r.name||r.type||r.hours||r.amount||r.reason);rows.forEach(r=>r.tr.classList.remove('gbad'));
+  if(!rows.length){m.innerHTML='<span style="color:var(--bad)">Nothing to save — fill at least one line.</span>';return}
+  const bad=rows.filter(r=>!r.name||!r.type||(r.hours===''&&r.amount===''&&!/missed/i.test(r.type)));
+  if(bad.length){bad.forEach(r=>r.tr.classList.add('gbad'));m.innerHTML=`<span style="color:var(--bad)">${bad.length} line(s) need an employee, a type, and hours or an amount (highlighted).</span>`;return}
+  const adjs=rows.map(r=>{const old=r.id&&PY.rows.find(x=>x.id===r.id);return {id:r.id||undefined,site,we,name:r.name,pid:r.pid,type:r.type,date:r.date,hours:r.hours,amount:r.amount,reason:r.reason,by,status:old?old.status:st}});
+  m.textContent=`⏳ Saving ${adjs.length} adjustment(s)…`;$('pySave').disabled=true;
+  try{const j=await api('POST',{adjs});if(!j&&j!==undefined){m.textContent='';return}
+    store.set('pySite',site);store.set('pyBy',by);m.innerHTML=`<b style="color:#1f7a3a">✓ Saved ${adjs.length} adjustment(s) to Google Sheets</b>`;clearForm();list()}
   catch(e){m.innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>'}finally{$('pySave').disabled=false}}
 async function list(){const site=$('pyAllSite').checked?'':$('pySite').value,we=$('pyAllWk').checked?'':($('pyWe').value?weekEnd($('pyWe').value):'');
   if(!site&&!$('pyAllSite').checked){$('pyList').innerHTML='<tr><td class="hint">Pick a site (or tick All sites) to see saved adjustments.</td></tr>';$('pyListH').textContent='Saved adjustments';return}
@@ -3270,7 +3284,9 @@ function draw(site,we){const L=PY.rows;$('pyListH').textContent=`Saved adjustmen
   $('pyList').innerHTML='<tr><th>W/E</th>'+(site?'':'<th>Site</th>')+'<th>Employee</th><th>ID</th><th>Type</th><th>Date</th><th class="n">Hours</th><th class="n">Amount</th><th>Reason</th><th>By</th><th>Status</th><th>Saved</th><th></th></tr>'+
     (L.length?L.map((r,i)=>`<tr><td>${esc(r.we)}</td>${site?'':`<td>${esc(r.site)}</td>`}<td><b>${esc(r.name)}</b></td><td>${esc(r.pid)}</td><td>${esc(r.type)}</td><td>${esc(r.date)}</td><td class="n">${esc(r.hours)}</td><td class="n">${r.amount!==''?'$'+esc(r.amount):''}</td><td style="max-width:260px">${esc(r.reason)}</td><td>${esc(r.by)}</td>
       <td><select class="pyst" data-i="${i}" style="color:#fff;background:${stCol[r.status]||'#6b7280'};border:0;border-radius:10px;padding:3px 6px;font-weight:700">${Object.keys(stCol).map(s=>`<option ${s===r.status?'selected':''} style="color:#000;background:#fff">${s}</option>`).join('')}</select></td><td class="hint">${esc(r.savedAt)}</td><td><button class="mini pyed" data-i="${i}">Edit</button></td></tr>`).join(''):'<tr><td colspan="13" class="hint">No adjustments saved yet.</td></tr>');
-  $('pyList').querySelectorAll('.pyed').forEach(b=>b.onclick=()=>{const r=PY.rows[+b.dataset.i];FIELDS.forEach(([id,k])=>$(id).value=r[k]??'');PY.cur=r.id;names();$('pySave').textContent='💾 Update '+r.id;$('pyMsg').textContent='Editing '+r.id+' — change and save, or Clear for a new one.';window.scrollTo({top:0,behavior:'smooth'})});
+  $('pyList').querySelectorAll('.pyed').forEach(b=>b.onclick=()=>{const r=PY.rows[+b.dataset.i];if(r.site&&r.site!==$('pySite').value){$('pySite').value=r.site;names()}if(r.we)$('pyWe').value=r.we;
+    if(gRows().some(x=>x.id===r.id))return;const tb=$('pyGrid').tBodies[0],empty=[...tb.rows].find(tr=>!GCOLS.some(c=>tr.querySelector(`[data-c="${c}"]`).value.trim()));const n=gRow(r);empty?empty.replaceWith(n):tb.insertBefore(n,tb.firstChild);gNum();
+    $('pyMsg').textContent='Editing '+r.id+' (✎ line) — change it and Save all.';window.scrollTo({top:0,behavior:'smooth'})});
   $('pyList').querySelectorAll('.pyst').forEach(sel=>sel.onchange=async()=>{const r=PY.rows[+sel.dataset.i];const old=r.status;r.status=sel.value;sel.style.background=stCol[r.status];
     try{const j=await api('POST',{adj:{...r}});if(!j){r.status=old;draw(site,we)}else $('pyMsg').innerHTML=`<b style="color:#1f7a3a">✓ ${esc(r.name)} → ${esc(r.status)}</b>`}catch(e){r.status=old;draw(site,we);$('pyMsg').innerHTML='<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>'}});
 }
@@ -3312,7 +3328,7 @@ function mode(m){PY.mode=m;document.querySelectorAll('#pyModes button').forEach(
   if(m==='rate'){if(!$('prSite').value&&$('pySite').value){$('prSite').value=$('pySite').value;prNames()}if(!$('prBy').value)$('prBy').value=$('pyBy').value||store.get('pyBy')||'';prList()}}
 $('pyModes').onclick=e=>{const m=e.target.dataset&&e.target.dataset.m;if(m)mode(m)};
 $('pySite').onchange=()=>{names();list()};$('pyWe').onchange=()=>{if($('pyWe').value)$('pyWe').value=weekEnd($('pyWe').value);list()};
-$('pyAllWk').onchange=list;$('pyAllSite').onchange=list;$('pyLoad').onclick=list;$('pySave').onclick=save;$('pyClear').onclick=()=>{clearForm();$('pyMsg').textContent=''};
+$('pyAllWk').onchange=list;$('pyAllSite').onchange=list;$('pyLoad').onclick=list;$('pySave').onclick=save;$('pyClear').onclick=()=>{clearForm();$('pyMsg').textContent=''};$('pyAdd').onclick=()=>gAdd(5);clearForm();
 $('pyCsv').onclick=()=>{if(!PY.rows.length)return alert('Load adjustments first.');const H=['id','site','we','name','pid','type','date','hours','amount','reason','by','status','savedAt'];
   const s=[['ID','Site','Week Ending','Employee','Payroll ID','Type','Date Worked','Hours','Amount','Reason','Entered By','Status','Saved At']].concat(PY.rows.map(r=>H.map(k=>r[k]??''))).map(r=>r.map(v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv'}));a.download='payroll_adjustments_'+today()+'.csv';a.click()};

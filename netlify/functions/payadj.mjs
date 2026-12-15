@@ -15,6 +15,7 @@ export default async (req) => {
     if (req.method === "GET") { const q = new URL(req.url).searchParams; return json(await gs({ action: "adjlist", site: (q.get("site") || "").slice(0, 80), we: (q.get("we") || "").slice(0, 10) })); }
     if (req.method === "POST") {
       let b = {}; try { b = await req.json(); } catch {}
+      if (Array.isArray(b.adjs)) { if (JSON.stringify(b.adjs).length > 400000 || b.adjs.length > 200) return json({ ok: false, error: "too many rows (max 200)" }, 400); return json(await gs({ action: "adjsavemany", adjs: b.adjs })); }
       const s = JSON.stringify(b.adj || {}); if (s.length > 8000) return json({ ok: false, error: "too large" }, 400);
       return json(await gs({ action: "adjsave", adj: b.adj || {} }));
     }

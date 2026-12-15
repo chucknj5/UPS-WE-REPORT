@@ -35,3 +35,23 @@ function adjSaveRoute_(b) {
     return json_({ok: true, id: id, savedAt: stamp});
   } catch (err) { return json_({ok: false, error: String(err.message || err)}); }
 }
+// many at once: {action:'adjsavemany', adjs:[{...}, ...]} -> {ok, saved:[{i,id}], failed:[{i,error}]}
+function adjSaveManyRoute_(b) {
+  if (!adjKeyOk_(b)) return json_({ok: false, error: 'write key rejected'});
+  var list = (b.adjs || []).slice(0, 200), saved = [], failed = [];
+  try {
+    var sh = adjSheet_(), last = sh.getLastRow(), ids = last > 1 ? sh.getRange(2, 1, last - 1, 1).getDisplayValues().map(function(r) { return r[0]; }) : [];
+    var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'), add = [];
+    list.forEach(function(a, i) {
+      if (!a || !a.site || !a.name || !/^\d{4}-\d{2}-\d{2}$/.test(a.we || '') || !a.type) { failed.push({i: i, error: 'site, week ending, employee and type are required'}); return; }
+      var id = String(a.id || ''), row = id ? ids.indexOf(id) : -1;
+      if (!id) id = 'ADJ-' + Utilities.getUuid().slice(0, 8);
+      var vals = [id, a.site, a.we, a.name, a.pid || '', a.type, a.date || '', a.hours === '' || a.hours == null ? '' : a.hours, a.amount === '' || a.amount == null ? '' : a.amount,
+        String(a.reason || '').slice(0, 2000), a.by || '', a.status || 'Pending', stamp].map(function(v) { return String(v); });
+      if (row >= 0) sh.getRange(row + 2, 1, 1, vals.length).setNumberFormat('@').setValues([vals]); else add.push(vals);
+      saved.push({i: i, id: id});
+    });
+    if (add.length) sh.getRange(Math.max(last, 1) + 1, 1, add.length, add[0].length).setNumberFormat('@').setValues(add);
+    return json_({ok: failed.length === 0, saved: saved, failed: failed, savedAt: stamp});
+  } catch (err) { return json_({ok: false, error: String(err.message || err), saved: saved, failed: failed}); }
+}
