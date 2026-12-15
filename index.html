@@ -3226,17 +3226,37 @@ $('ppPrint').onclick=()=>{document.body.classList.add('print-pp');setTimeout(()=
 $('ppPwGo').onclick=async()=>{const e=$('ppPwErr');e.textContent='Checking…';try{const r=await fetch('/api/unlock',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('ppPwIn').value})});const o=await r.json();if(!o.ok)throw new Error(o.error||'Wrong password');WELOCK.set({token:o.token,exp:o.exp});$('ppPw').style.display='none';e.textContent='';$('ppPwIn').value='';ppLoadList()}catch(x){e.textContent=x.message}};
 $('ppPwIn').onkeydown=ev=>{if(ev.key==='Enter')$('ppPwGo').click()};
 /* ---------- SUMMARY sub-tab: top 25 this week, top 10 past 2 weeks, by site, by mark type ---------- */
-function atCalc(we){ // per-person points for one week, same rules as the main list (filters applied)
+function atCalc(we,P,M,act){P=P||A.punch;M=M||A.marks;const pOf=n=>P[keyA(n)]||P[keyB(n)]||{}; // per-person points for one week, same rules as the main list (filters applied)
   const sun=addDays(we,-6),dates=DAYS.map((d,i)=>addDays(sun,i)),td=today(),pts=+A.pts||0,q=A.q.toLowerCase();
-  const actTo=A.we<td?A.we:td,actFrom=addDays(actTo,-20); // active = punched in the 3 weeks covering the 2-week window
+  const actTo=act?act[1]:(A.we<td?A.we:td),actFrom=act?act[0]:addDays(actTo,-20); // active = punched in the 3 weeks covering the 2-week window
   const seen=new Set(),uniq=A.sched.filter(p=>{const k=keyA(p.name)+'|'+p.site;if(seen.has(k))return false;seen.add(k);return true}); // same person on the schedule twice -> once
-  return uniq.map(p=>{const pun=punchesOf(p.name);return {...p,pun,active:Object.keys(pun).some(d=>d>=actFrom&&d<=actTo)}})
+  return uniq.map(p=>{const pun=pOf(p.name);return {...p,pun,active:Object.keys(pun).some(d=>d>=actFrom&&d<=actTo)}})
     .filter(p=>siteOk('atSite',p.site)&&(!A.shift||p.shift===A.shift)&&(!A.dept||p.dept===A.dept)&&(!q||p.name.toLowerCase().includes(q))&&(!A.w2||p.active))
     .map(p=>{let miss=0,inN=0,sch=0;const mk=[];
-      dates.forEach((d,i)=>{if(d>=td)return;const worked=!!p.pun[d],off=isOffDay(p,DAYS[i]);const m=A.marks[amKey(p,d)];if(m)mk.push(m);
+      dates.forEach((d,i)=>{if(d>=td)return;const worked=!!p.pun[d],off=isOffDay(p,DAYS[i]);const m=M[amKey(p,d)];if(m)mk.push(m);
         if(off)return;sch++;if(worked)inN++;else miss++});
       return {name:p.name,site:p.site,shift:p.shift,dept:p.dept,miss,mk,mkN:mk.length,sch,inN,points:miss*pts+mk.length*AM_PT}});
 }
+const OV={weeks:4,key:'',P:null,M:null,busy:false,list:[]};
+async function ovLoad(){const key=A.we+'|'+OV.weeks;if(OV.busy||OV.key===key){ovRender();return}OV.busy=true;
+  const td=today(),last=A.we<td?A.we:td,from=addDays(A.we,-(OV.weeks*7-1)),t0=Date.now(),msg=t=>{const e=$('ovMsg');if(e)e.textContent=t};
+  const tick=setInterval(()=>msg(`⏳ Pulling ${OV.weeks} weeks of uAttend punches… ${Math.round((Date.now()-t0)/1000)}s`),1000);
+  try{const ch=[];for(let d=from;d<=last;d=addDays(d,3))ch.push([d,addDays(d,2)<last?addDays(d,2):last]);
+    const P={},M={};let bad=0;
+    for(let i=0;i<ch.length;i+=8){const pp=await Promise.all(ch.slice(i,i+8).map(([a,b])=>fetch(`/api/punches?start=${a}&end=${b}`,{cache:'no-store'}).then(r=>r.json()).catch(()=>null)));
+      pp.forEach(j=>{if(!j||!j.ok){bad++;return}const h=j.data.head,iN=h.indexOf('NAME'),iI=h.indexOf('IN DATE'),iD=h.indexOf('DATE');j.data.rows.forEach(r=>{const d=String(r[iI]||r[iD]||'').slice(0,10);if(!d)return;[keyA(r[iN]),keyB(r[iN])].forEach(k=>{if(k)(P[k]=P[k]||{})[d]=1})})})}
+    const wks=[];for(let w=A.we;w>=from;w=addDays(w,-7))wks.push(w);
+    await Promise.all(wks.map(async we=>{try{const j=await (await fetch('/api/attmark?we='+we,{cache:'no-store'})).json();if(j.ok)(j.rows||[]).forEach(r=>{M[r.key]=r.mark})}catch(e){}}));
+    Object.assign(OV,{P,M,wks,from,key,bad});ovRender()}
+  catch(e){msg('✗ '+e.message)}finally{clearInterval(tick);OV.busy=false}}
+function ovRender(){const out=$('ovOut');if(!out)return;if(!OV.P||OV.key!==A.we+'|'+OV.weeks){out.innerHTML='';if(!OV.busy)ovLoad();return}
+  const act=[OV.from,A.we<today()?A.we:today()],tot={};
+  OV.wks.forEach(we=>atCalc(we,OV.P,OV.M,act).forEach(p=>{const k=keyA(p.name)+'|'+p.site,o=tot[k]=tot[k]||{...p,points:0,miss:0,mkN:0,wk:0,sch:0,inN:0};o.points+=p.points;o.miss+=p.miss;o.mkN+=p.mkN;o.sch+=p.sch;o.inN+=p.inN;if(p.points>0)o.wk++}));
+  const L=Object.values(tot).filter(p=>p.points>0).sort((a,b)=>b.points-a.points||b.mkN-a.mkN||a.name.localeCompare(b.name)).slice(0,10);OV.list=L;
+  const md=d=>d.slice(5).replace('-','/');$('ovMsg').textContent=`${md(OV.from)} → ${md(OV.wks[0])}${OV.bad?` · ${OV.bad} punch request(s) failed`:''}`;
+  out.innerHTML=`<div class="scroll"><table><tr><th>#</th><th>Name</th><th>Site</th><th>Shift</th><th>Department</th><th class="c">Weeks with points</th><th class="c">Missed</th><th class="c">Late/SH</th><th class="c">Attendance</th><th class="c">Total points</th></tr>`+
+    (L.length?L.map((p,i)=>`<tr><td>${i+1}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.site.replace(/^Site\s+/,''))}</td><td>${esc(p.shift)}</td><td>${esc(p.dept)}</td><td class="c">${p.wk} of ${OV.wks.length}</td><td class="c">${p.miss||''}</td><td class="c">${p.mkN||''}</td><td class="c">${p.sch?Math.round(p.inN/p.sch*100)+'%':'—'}</td><td class="c atmiss"><b>${Math.round(p.points*10)/10}</b></td></tr>`).join(''):'<tr><td colspan="10" class="hint">Nobody has points in this range.</td></tr>')+'</table></div>';
+  if(A.sumCsv&&!A.sumCsv.some(r=>r[0]==='Top 10 overall'))L.forEach((p,i)=>A.sumCsv.push(['Top 10 overall',i+1,p.name,p.site,p.shift,p.dept,p.miss,p.mkN,'','',p.points]))}
 function sumRender(){
   if(!A.loaded){$('atSumOut').innerHTML='<div class="card"><p class="hint">Click ⟳ Load punches &amp; schedule above.</p></div>';return}
   const w1=A.we,w0=addDays(A.we,-7),cur=atCalc(w1),prev=atCalc(w0),pv={};prev.forEach(p=>pv[keyA(p.name)+'|'+p.site]=p);
@@ -3260,10 +3280,13 @@ function sumRender(){
   const sites=Object.keys(bs).sort((a,b)=>siteNum(a)-siteNum(b)||a.localeCompare(b));
   h+=`<div class="card" style="margin-top:16px"><h2>By site — past 2 weeks</h2><div class="scroll"><table><tr><th>Site</th><th class="c">People</th><th class="c">Attendance</th><th class="c">Missed days</th><th class="c">Late/SH</th><th class="c">Pts W/E ${md(w0)}</th><th class="c">Pts W/E ${md(w1)}</th><th class="c">Trend</th><th class="c">People w/ points</th><th class="c">3+ pts</th></tr>`+
     sites.map(s=>{const o=bs[s],t=o.p1-o.p0;return `<tr><td><b>${esc(s)}</b></td><td class="c">${o.n}</td><td class="c">${pct(o.inn,o.sch)}</td><td class="c">${o.miss}</td><td class="c">${o.mk}</td><td class="c">${fmt(o.p0)}</td><td class="c">${fmt(o.p1)}</td><td class="c" style="color:${t>0?'var(--bad)':t<0?'#1f7a3a':'inherit'};font-weight:700">${t>0?'▲ +'+fmt(t):t<0?'▼ '+fmt(t):'—'}</td><td class="c">${o.w}</td><td class="c ${o.three?'atmiss':''}">${o.three||''}</td></tr>`}).join('')+`</table></div><p class="hint" style="margin:6px 0 0">This week counts days up to yesterday. Trend compares this week so far with all of last week.</p></div>`;
+  // top 10 overall (longer range, loaded on demand)
+  h+=`<div class="card" style="margin-top:16px"><h2>Top 10 overall <select id="ovWeeks" style="font-size:13px;margin-left:6px">${[4,8,13,26].map(n=>`<option value="${n}" ${n===OV.weeks?'selected':''}>last ${n} weeks</option>`).join('')}</select> <button id="ovLoad" class="sec" style="font-size:12px">⟳ Load</button> <span id="ovMsg" class="hint"></span></h2><div id="ovOut"></div></div>`;
   // marks by type
   const mt={};both.forEach(p=>p.mkAll.forEach(m=>mt[m]=(mt[m]||0)+1));
   h+=`<div class="card" style="margin-top:16px"><h2>Late / sent home by type — past 2 weeks</h2><div class="sumchips">${AM_LIST.map(m=>`<div class="kpi"><div class="l">${esc(m)}</div><div class="v">${mt[m]||0}</div><div class="s">${fmt((mt[m]||0)*AM_PT)} pts</div></div>`).join('')}</div></div>`;
   $('atSumOut').innerHTML=h;
+  $('ovWeeks').onchange=()=>{OV.weeks=+$('ovWeeks').value;ovLoad()};$('ovLoad').onclick=()=>{OV.key='';ovLoad()};ovRender();
   A.sumCsv=[['List','Rank','Name','Site','Shift','Department','Missed','Late/Sent home','Points W/E '+w0,'Points W/E '+w1,'Total']]
     .concat(top25.map((p,i)=>['Top 25 this week',i+1,p.name,p.site,p.shift,p.dept,p.miss,p.mkN,'',p.points,p.points]))
     .concat(top10.map((p,i)=>['Top 10 past 2 weeks',i+1,p.name,p.site,p.shift,p.dept,p.miss2,p.mk2,p.p0,p.p1,p.tot]));
