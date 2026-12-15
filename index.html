@@ -3229,7 +3229,8 @@ $('ppPwIn').onkeydown=ev=>{if(ev.key==='Enter')$('ppPwGo').click()};
 function atCalc(we){ // per-person points for one week, same rules as the main list (filters applied)
   const sun=addDays(we,-6),dates=DAYS.map((d,i)=>addDays(sun,i)),td=today(),pts=+A.pts||0,q=A.q.toLowerCase();
   const actTo=A.we<td?A.we:td,actFrom=addDays(actTo,-20); // active = punched in the 3 weeks covering the 2-week window
-  return A.sched.map(p=>{const pun=punchesOf(p.name);return {...p,pun,active:Object.keys(pun).some(d=>d>=actFrom&&d<=actTo)}})
+  const seen=new Set(),uniq=A.sched.filter(p=>{const k=keyA(p.name)+'|'+p.site;if(seen.has(k))return false;seen.add(k);return true}); // same person on the schedule twice -> once
+  return uniq.map(p=>{const pun=punchesOf(p.name);return {...p,pun,active:Object.keys(pun).some(d=>d>=actFrom&&d<=actTo)}})
     .filter(p=>siteOk('atSite',p.site)&&(!A.shift||p.shift===A.shift)&&(!A.dept||p.dept===A.dept)&&(!q||p.name.toLowerCase().includes(q))&&(!A.w2||p.active))
     .map(p=>{let miss=0,inN=0,sch=0;const mk=[];
       dates.forEach((d,i)=>{if(d>=td)return;const worked=!!p.pun[d],off=isOffDay(p,DAYS[i]);const m=A.marks[amKey(p,d)];if(m)mk.push(m);
@@ -3240,7 +3241,7 @@ function sumRender(){
   if(!A.loaded){$('atSumOut').innerHTML='<div class="card"><p class="hint">Click ⟳ Load punches &amp; schedule above.</p></div>';return}
   const w1=A.we,w0=addDays(A.we,-7),cur=atCalc(w1),prev=atCalc(w0),pv={};prev.forEach(p=>pv[keyA(p.name)+'|'+p.site]=p);
   const both=cur.map(p=>{const o=pv[keyA(p.name)+'|'+p.site]||{points:0,miss:0,mkN:0,sch:0,inN:0,mk:[]};return {...p,p0:o.points,p1:p.points,tot:o.points+p.points,miss2:o.miss+p.miss,mk2:o.mkN+p.mkN,sch2:o.sch+p.sch,in2:o.inN+p.inN,mkAll:[...o.mk,...p.mk]}});
-  const srt=(k)=>(a,b)=>b[k]-a[k]||siteNum(a.site)-siteNum(b.site)||a.name.localeCompare(b.name);
+  const srt=(k)=>(a,b)=>b[k]-a[k]||(b.mk2??b.mkN)-(a.mk2??a.mkN)||siteNum(a.site)-siteNum(b.site)||a.name.localeCompare(b.name);
   const top25=cur.filter(p=>p.points>0).sort(srt('points')).slice(0,25),top10=both.filter(p=>p.tot>0).sort(srt('tot')).slice(0,10);
   const sum=(L,k)=>L.reduce((a,p)=>a+(+p[k]||0),0),fmt=n=>Math.round(n*10)/10,pct=(a,b)=>b?Math.round(a/b*1000)/10+'%':'—';
   const md=d=>d.slice(5).replace('-','/');
