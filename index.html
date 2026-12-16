@@ -2506,7 +2506,7 @@ function renderMissing(){
   const grid={},miss=[];let expN=0,gotN=0;
   sites.forEach(s=>{grid[s]={};dates.forEach(d=>{const ex=[],ms=[];[...seen[s]].forEach(u=>{const k=s+'||'+u;if(expected(k,d)){ex.push(u);if(!have[k].has(d))ms.push(u)}});
     const any=E.rows.some(r=>r.site===s&&r.date===d);grid[s][d]={ex,ms,any};expN+=ex.length;gotN+=ex.length-ms.length;ms.forEach(u=>miss.push({site:s,date:d,unit:u,none:!any}))})});
-  const S=MR.site?[MR.site]:sites,md=d=>d.slice(5).replace('-','/'),pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+  const S=(MR.site?[MR.site]:sites).filter(s=>MR.site||dates.some(d=>grid[s][d].ex.length)),md=d=>d.slice(5).replace('-','/'),pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
   const sExp=s=>dates.reduce((a,d)=>a+grid[s][d].ex.length,0),sMiss=s=>dates.reduce((a,d)=>a+grid[s][d].ms.length,0);
   const fExp=S.reduce((a,s)=>a+sExp(s),0),fMiss=S.reduce((a,s)=>a+sMiss(s),0);
   let h=`<div class="kpis" style="margin-top:0">${[['Expected reports',fExp,`${md(start)} → ${md(end)}`],['Received',fExp-fMiss,pct(fExp-fMiss,fExp)+' complete'],['Missing',fMiss,'see grid'],['Days with no report at all',S.reduce((a,s)=>a+dates.filter(d=>grid[s][d].ex.length&&!grid[s][d].any).length,0),'site-days']]
@@ -2518,6 +2518,8 @@ function renderMissing(){
   const L=miss.filter(m=>(!MR.site||m.site===MR.site)&&(!MR.sel||(m.site===MR.sel.s&&m.date===MR.sel.d))).sort((a,b)=>b.date.localeCompare(a.date)||siteNum(a.site)-siteNum(b.site)||a.unit.localeCompare(b.unit));
   h+=`<div class="card" style="margin-top:16px"><h2>Missing list ${MR.sel?`— ${esc(MR.sel.s)} · ${md(MR.sel.d)} <button class="mini" id="mrAllBtn">show all</button>`:''} <span class="hint">(${L.length})</span></h2><div class="scroll" style="max-height:480px"><table><tr><th>Date</th><th>Day</th><th>Site</th><th>Department · Shift</th><th></th></tr>`+
     (L.length?L.map(m=>`<tr><td>${m.date}</td><td>${DN[dow(m.date)]}</td><td>${esc(m.site)}</td><td><b>${esc(m.unit)}</b></td><td>${m.none?'<span class="tag" style="background:#b42318;color:#fff">no reports that day</span>':''}</td></tr>`).join(''):'<tr><td colspan="5" class="hint">Nothing missing 🎉</td></tr>')+'</table></div></div>';
+  const fut=E.rows.filter(r=>r.date>today()&&(!MR.site||r.site===MR.site)).sort((a,b)=>a.date.localeCompare(b.date));
+  if(fut.length)h+=`<div class="card" style="margin-top:16px"><h2>⚠ Reports dated in the future <span class="hint">(${fut.length}) — probably a typo in the date; fix in SmartSuite</span></h2><div class="scroll" style="max-height:260px"><table><tr><th>Date</th><th>Site</th><th>Department · Shift</th></tr>${fut.map(r=>`<tr><td><b style="color:var(--bad)">${r.date}</b></td><td>${esc(r.site)}</td><td>${esc(mrUnit(r))}</td></tr>`).join('')}</table></div></div>`;
   out.innerHTML=h;MR.list=L;
   out.querySelectorAll('td.mrbad').forEach(td=>td.onclick=()=>{MR.sel=MR.sel&&MR.sel.s===td.dataset.s&&MR.sel.d===td.dataset.d?null:{s:td.dataset.s,d:td.dataset.d};renderMissing()});
   const ab=$('mrAllBtn');if(ab)ab.onclick=()=>{MR.sel=null;renderMissing()};
