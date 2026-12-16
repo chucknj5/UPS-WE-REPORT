@@ -69,6 +69,9 @@ th{background:var(--brand);color:#fff;font-size:11px;text-transform:uppercase;le
 #dlg label{display:flex;flex-direction:column;font-size:11px;font-weight:800;color:var(--mute);gap:3px}
 #dlg input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px}
 @media(max-width:600px){main{padding:10px}header{padding:10px}.grid{grid-template-columns:1fr}}
+.hsbox{display:flex;flex-direction:column;gap:10px;min-width:170px}.hsbox .kpi{min-width:160px}
+.hstbl .hsin{width:52px;padding:3px 4px;border:1px solid #bcd7ff;border-radius:4px;text-align:right;font:inherit;font-size:12px;color:#1e90ff;font-weight:700;background:#f5f9ff}
+.hstbl .hsin::placeholder{color:#9bb8dc;font-weight:400}.hstbl tr.hsrow td{background:#fafcff;border-top:0}
 </style>
 </head>
 <body>
@@ -218,6 +221,17 @@ function render(){
   if(S.tab==='out'&&S.tc.day!==S.day&&!S.tc.busy)loadTC(false);
   bindView();
 }
+/* ---------- handshake hours (per date + site selection + dept + hour), kept in this browser ---------- */
+const HS={get:(b,d,h)=>{try{const v=localStorage.getItem('pb_hs|'+b+'|'+d+'|'+h);return v==null?'':v}catch(e){return ''}},
+  set:(b,d,h,v)=>{try{v===''?localStorage.removeItem('pb_hs|'+b+'|'+d+'|'+h):localStorage.setItem('pb_hs|'+b+'|'+d+'|'+h,v)}catch(e){}}};
+const hsKeyBase=()=>S.day+'|'+([...S.sites].sort().join(',')||'ALL')+'|'+(S.shift||'');
+const hsDiffTxt=d=>Math.abs(d)<0.005?'same as uAttend':(d>0?'+':'')+(+d.toFixed(2))+' vs uAttend';
+function hsRecalc(){const ins=[...document.querySelectorAll('#view .hsin')];if(!ins.length)return;const colT={};let gt=0;
+  document.querySelectorAll('#view tr.hsrow').forEach(tr=>{let t=0;tr.querySelectorAll('.hsin').forEach(i=>{const v=i.value===''?+i.dataset.c:+i.value||0;t+=v;colT[i.dataset.i]=(colT[i.dataset.i]||0)+v});tr.querySelector('.hsdt').textContent=+t.toFixed(2);gt+=t});
+  Object.keys(colT).forEach(i=>{const e=document.getElementById('hsCT'+i);if(e)e.textContent=+colT[i].toFixed(2)});
+  const g=document.getElementById('hsGT');if(g)g.textContent=+gt.toFixed(2);const b=document.getElementById('hsTotBox');if(b)b.textContent=(+gt.toFixed(2)).toLocaleString();
+  const ua=+String((document.getElementById('hsUa')||{}).textContent||'0').replace(/,/g,'');const df=document.getElementById('hsDiff');if(df)df.textContent=hsDiffTxt(gt-ua)}
+document.addEventListener('input',e=>{const i=e.target;if(!i.classList||!i.classList.contains('hsin'))return;HS.set(hsKeyBase(),i.dataset.d,i.dataset.h,i.value.trim());hsRecalc()});
 function hrView(rows){
   const maxH=+$('maxH').value||12,ref=nowRef(),d0=new Date(S.day+'T00:00:00');
   const at=(p,H)=>p.inAt&&p.inAt<=H&&(p.outAt?p.outAt>H:(H<=ref&&(H-p.inAt)/36e5<=maxH+4));
@@ -233,15 +247,24 @@ function hrView(rows){
   let h=`<div class="kpis"><div class="kpi"><div class="l">Peak headcount</div><div class="v in">${peak}</div></div><div class="kpi"><div class="l">Peak hour</div><div class="v">${lab(cols[pk].h)}</div></div><div class="kpi"><div class="l">${isToday()?'In now':'Last hour'}</div><div class="v">${T[T.length-1]}</div></div><div class="kpi"><div class="l">Departments</div><div class="v">${depts.length}</div></div></div>`;
   h+=`<div class="hint" style="margin:0 0 8px">Headcount in the building at the top of each hour (punched in, not yet out). Use the SITE chips, DEPT and SHIFT filters above.</div>`;
   // bar chart
-  const bw=34,ch=130;
-  h+=`<div class="scroll" style="margin-bottom:14px"><svg width="${cols.length*bw+10}" height="${ch+28}" style="background:#fff;border:1px solid var(--line);border-radius:8px">`+
-    cols.map((c,i)=>{const bh=Math.round(T[i]/peak*(ch-18));return `<rect x="${i*bw+8}" y="${ch-bh}" width="${bw-8}" height="${bh}" fill="${i===pk?'#FFB500':'#351C15'}" rx="3"><title>${lab(c.h)}: ${T[i]}</title></rect><text x="${i*bw+8+(bw-8)/2}" y="${ch-bh-4}" font-size="11" text-anchor="middle" fill="#351C15" font-weight="700">${T[i]}</text><text x="${i*bw+8+(bw-8)/2}" y="${ch+16}" font-size="11" text-anchor="middle" fill="#777">${lab(c.h)}</text>`}).join('')+`</svg></div>`;
+  const bw=34,ch=130,hsK=hsKeyBase();
+  // handshake per dept/hour: typed number, else what the clock shows
+  const deptN=depts.map(d=>{const L=rows.filter(p=>p.dept===d);return {d,L,n:cols.map(c=>cnt(L,c.H))}}).filter(x=>Math.max(...x.n));
+  deptN.forEach(x=>{x.hs=x.n.map((v,i)=>{const t=HS.get(hsK,x.d,cols[i].h);return t===''?v:+t});x.typed=x.n.map((v,i)=>HS.get(hsK,x.d,cols[i].h))});
+  const uaTot=deptN.reduce((a,x)=>a+x.n.reduce((s,v)=>s+v,0),0),hsTot=deptN.reduce((a,x)=>a+x.hs.reduce((s,v)=>s+v,0),0);
+  h+=`<div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px"><div class="scroll" style="flex:1 1 auto;min-width:0"><svg width="${cols.length*bw+10}" height="${ch+28}" style="background:#fff;border:1px solid var(--line);border-radius:8px">`+
+    cols.map((c,i)=>{const bh=Math.round(T[i]/peak*(ch-18));return `<rect x="${i*bw+8}" y="${ch-bh}" width="${bw-8}" height="${bh}" fill="${i===pk?'#FFB500':'#351C15'}" rx="3"><title>${lab(c.h)}: ${T[i]}</title></rect><text x="${i*bw+8+(bw-8)/2}" y="${ch-bh-4}" font-size="11" text-anchor="middle" fill="#351C15" font-weight="700">${T[i]}</text><text x="${i*bw+8+(bw-8)/2}" y="${ch+16}" font-size="11" text-anchor="middle" fill="#777">${lab(c.h)}</text>`}).join('')+`</svg></div>
+    <div class="hsbox"><div class="kpi"><div class="l">uAttend</div><div class="v in" id="hsUa">${uaTot.toLocaleString()}</div><div class="hint">hours on the clock</div></div>
+    <div class="kpi"><div class="l">Handshake</div><div class="v" id="hsTotBox" style="color:#1e90ff">${(+hsTot.toFixed(2)).toLocaleString()}</div><div class="hint" id="hsDiff">${hsDiffTxt(hsTot-uaTot)}</div></div></div></div>`;
   // dept x hour table
-  h+=`<div class="scroll"><table><thead><tr><th>Site</th><th>Department</th>${cols.map(c=>`<th style="text-align:right">${lab(c.h)}</th>`).join('')}</tr></thead><tbody>`;
-  h+=`<tr style="font-weight:800;background:#f3efe6"><td></td><td>TOTAL</td>${T.map(n=>`<td style="text-align:right">${n}</td>`).join('')}</tr>`;
-  depts.forEach(d=>{const L=rows.filter(p=>p.dept===d),n=cols.map(c=>cnt(L,c.H));if(!Math.max(...n))return;
-    const m=Math.max(...n);
-    h+=`<tr><td>${esc(L[0].site)}</td><td>${esc(d)}</td>${n.map(v=>`<td style="text-align:right;${v?`background:rgba(255,181,0,${(0.12+0.5*v/m).toFixed(2)});font-weight:700`:'color:#bbb'}">${v||'·'}</td>`).join('')}</tr>`});
+  h+=`<div class="hint" style="margin:0 0 6px">Under each department, <b style="color:#1e90ff">Handshake</b> = the hours agreed with the client for that hour. Leave a box blank to use what's on the clock (shown faint), or type a number. Saved on this computer for this date + site selection.</div>`;
+  h+=`<div class="scroll"><table class="hstbl"><thead><tr><th>Site</th><th>Department</th>${cols.map(c=>`<th style="text-align:right">${lab(c.h)}</th>`).join('')}<th style="text-align:right">TOTAL</th></tr></thead><tbody>`;
+  const hsColT=cols.map((c,i)=>deptN.reduce((a,x)=>a+x.hs[i],0));
+  h+=`<tr style="font-weight:800;background:#f3efe6"><td></td><td>TOTAL — uAttend</td>${T.map(n=>`<td style="text-align:right">${n}</td>`).join('')}<td style="text-align:right">${uaTot}</td></tr>`;
+  h+=`<tr style="font-weight:800;background:#e8f2ff;color:#1e90ff"><td></td><td>TOTAL — Handshake</td>${hsColT.map((n,i)=>`<td style="text-align:right" id="hsCT${i}">${+n.toFixed(2)}</td>`).join('')}<td style="text-align:right" id="hsGT">${+hsTot.toFixed(2)}</td></tr>`;
+  deptN.forEach(x=>{const m=Math.max(...x.n),dt=x.n.reduce((a,v)=>a+v,0),ht=x.hs.reduce((a,v)=>a+v,0);
+    h+=`<tr class="hsdept"><td>${esc(x.L[0].site)}</td><td><b>${esc(x.d)}</b></td>${x.n.map(v=>`<td style="text-align:right;${v?`background:rgba(255,181,0,${(0.12+0.5*v/m).toFixed(2)});font-weight:700`:'color:#bbb'}">${v||'·'}</td>`).join('')}<td style="text-align:right;font-weight:800">${dt}</td></tr>`;
+    h+=`<tr class="hsrow"><td></td><td style="color:#1e90ff;font-weight:700;padding-left:18px">↳ Handshake</td>${x.n.map((v,i)=>`<td style="text-align:right"><input class="hsin" type="number" step="0.25" min="0" data-d="${esc(x.d)}" data-h="${cols[i].h}" data-i="${i}" data-c="${v}" value="${esc(x.typed[i])}" placeholder="${v}"></td>`).join('')}<td style="text-align:right;font-weight:800;color:#1e90ff" class="hsdt">${+ht.toFixed(2)}</td></tr>`});
   return h+'</tbody></table></div>';
 }
 /* ---------- posted start times (SmartSuite "Daily Start Time Text" via the Sheet) ---------- */
@@ -411,7 +434,7 @@ $('byLine').onchange=()=>{S.byLine=$('byLine').checked;LS.set('pb_line',S.byLine
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{S.tab=t.dataset.t;render()});
 $('btnSync').onclick=()=>{load(true);loadST()};
 $('btnCfg').onclick=cfgDialog;
-setInterval(()=>{if($('auto').checked&&!busy&&document.visibilityState==='visible'){if(isToday())load(false);else render();loadST()}},5*60000);
+setInterval(()=>{if(document.activeElement&&document.activeElement.classList.contains('hsin'))return;if($('auto').checked&&!busy&&document.visibilityState==='visible'){if(isToday())load(false);else render();loadST()}},5*60000);
 loadST();loadShifts();
 setInterval(()=>{if(S.tab==='board'&&isToday()&&!busy)render()},60000); // keep "hours so far" ticking
 let LIVE=false; // true when this site has the /api/punches function (live straight from uAttend)
