@@ -72,6 +72,10 @@ th{background:var(--brand);color:#fff;font-size:11px;text-transform:uppercase;le
 .hsbox{display:flex;flex-direction:column;gap:10px;min-width:170px}.hsbox .kpi{min-width:160px}
 .hstbl .hsin{width:52px;padding:3px 4px;border:1px solid #bcd7ff;border-radius:4px;text-align:right;font:inherit;font-size:12px;color:#1e90ff;font-weight:700;background:#f5f9ff}
 .hstbl .hsin::placeholder{color:#9bb8dc;font-weight:400}.hstbl tr.hsrow td{background:#fafcff;border-top:0}
+.dsel{position:relative;display:inline-block}.dsel>button{padding:6px 10px;border:1px solid var(--line,#ddd);border-radius:6px;background:#fff;font:inherit;font-size:13px;cursor:pointer;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dpop{position:absolute;z-index:50;top:100%;left:0;margin-top:4px;background:#fff;border:1px solid #ddd;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;width:300px;max-height:360px;overflow:auto}
+.dpop label{display:flex;gap:6px;align-items:center;padding:4px 6px;font-size:13px;cursor:pointer;border-radius:4px}.dpop label:hover{background:#f3f4f6}
+.dtop{display:flex;gap:6px;padding:2px 2px 6px;border-bottom:1px solid #eee;margin-bottom:4px;position:sticky;top:-6px;background:#fff}.dtop button{padding:3px 8px;font-size:12px;border:1px solid #ddd;border-radius:5px;background:#fff;cursor:pointer}.dtop input{flex:1;min-width:0;padding:3px 6px;border:1px solid #ddd;border-radius:5px;font-size:12px}
 </style>
 </head>
 <body>
@@ -88,7 +92,7 @@ th{background:var(--brand);color:#fff;font-size:11px;text-transform:uppercase;le
   <div class="tabs"><div class="tab on" data-t="board">WHO'S PUNCHED IN</div><div class="tab" data-t="issues">PUNCH ISSUES<span class="bdg" id="issN" style="display:none"></span></div><div class="tab" data-t="out">PUNCHED OUT · TIMECARD<span class="bdg" id="outN" style="display:none;background:var(--good)"></span></div><div class="tab" data-t="hr">HR OVER HR</div></div>
   <div class="bar" id="filters">
     <b>SITE</b><span id="siteChips"></span>
-    <b style="margin-left:8px">DEPT</b><select id="dept"><option value="">All departments</option></select>
+    <b style="margin-left:8px">DEPT</b><span class="dsel"><button id="deptBtn" type="button">All departments ▾</button><div id="deptPop" class="dpop" style="display:none"></div></span>
     <b style="margin-left:8px">SHIFT</b><select id="shift" title="Shift from the SmartSuite schedule; if the person is not on it, from the IN time (AM 2a–11:59a, PM 12p–9:59p, NIGHT 10p–1:59a)"><option value="">All shifts</option></select>
     <input id="q" placeholder="Search name…" style="min-width:160px">
     <label class="hint" style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="byLine"> Group by line (Sort / Transfer / …)</label>
@@ -112,7 +116,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 function lineOf(dept){const u=(dept||'').toUpperCase();
   if(/ROADIE/.test(u))return'ROADIES';if(/OFFICE|ADMIN|CLERK/.test(u))return'OFFICE';if(/TRANSPORT/.test(u))return'TRANSPORTATION';
   if(/SORT/.test(u))return'SORT';if(/TRANSF/.test(u))return'TRANSFER';if(/PRO|PRS/.test(u))return'PROCESSING';return'JANITOR/OTHER'}
-const S={rows:[],day:iso(new Date()),tab:'board',sites:new Set(LS.get('pb_sites',[])),dept:'',shift:'',q:'',byLine:LS.get('pb_line',false),pulled:null,loadedAt:null,sort:{k:'issue',d:1},tc:{day:null,rows:[],busy:false,msg:'',at:null}};
+const S={rows:[],day:iso(new Date()),tab:'board',sites:new Set(LS.get('pb_sites',[])),depts:new Set(),deptQ:'',shift:'',q:'',byLine:LS.get('pb_line',false),pulled:null,loadedAt:null,sort:{k:'issue',d:1},tc:{day:null,rows:[],busy:false,msg:'',at:null}};
 
 /* ---------- Google Sheets link ---------- */
 let CLOUD=LS.get('pb_cloud',{url:'',token:''});
@@ -175,8 +179,9 @@ async function loadShifts(){if(SHF.busy||SHF.map)return;SHF.busy=true;
     const iN=j.head.indexOf('NAME'),iS=j.head.indexOf('SHIFT'),m={};
     j.rows.forEach(r=>{let sh=String(r[iS]||'').trim();if(!sh||/archiv|dnr/i.test(sh))return;const u=sh.toUpperCase();sh=u==='AM'||u==='PM'||u==='MID'?u:u==='HUB'?'Hub':sh;m[nmA(r[iN])]=m[nmA(r[iN])]||sh;m[nmB(r[iN])]=m[nmB(r[iN])]||sh});
     SHF.map=m;S.rows.forEach(p=>delete p.shf);render()}catch(e){}finally{SHF.busy=false}}
+const dOk=d=>!S.depts.size||S.depts.has(d);
 function visible(rows){const q=S.q.toLowerCase();
-  return rows.filter(p=>(!S.sites.size||S.sites.has(p.site))&&(!S.dept||p.dept===S.dept)&&(!S.shift||shiftOfP(p)===S.shift)&&(!q||p.name.toLowerCase().includes(q)))}
+  return rows.filter(p=>(!S.sites.size||S.sites.has(p.site))&&dOk(p.dept)&&(!S.shift||shiftOfP(p)===S.shift)&&(!q||p.name.toLowerCase().includes(q)))}
 function issues(){
   const maxH=+$('maxH').value||12,dblM=+$('dblM').value||10,minM=+$('minM').value||5,out=[];
   const day=S.rows.filter(p=>(p.inD||p.date)===S.day||(!p.outT&&p.inD<S.day));
@@ -206,10 +211,13 @@ function render(){
   [...S.sites].forEach(s=>{if(!sites.includes(s))S.sites.delete(s)});
   const inBy={};dayRows.forEach(p=>{if(inNow(p))inBy[p.site]=(inBy[p.site]||0)+1});
   $('siteChips').innerHTML=`<span class="chip ${S.sites.size?'':'on'}" data-s="*">ALL</span>`+sites.map(s=>`<span class="chip ${S.sites.has(s)?'on':''}" data-s="${s}">${s}${SITE_NAMES[s]?' '+SITE_NAMES[s].replace(/^UPS\s*/,''):''}<small>${inBy[s]||0} in</small></span>`).join('');
-  $('siteChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const s=c.dataset.s;if(s==='*')S.sites.clear();else S.sites.has(s)?S.sites.delete(s):S.sites.add(s);LS.set('pb_sites',[...S.sites]);S.dept='';render()});
+  $('siteChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const s=c.dataset.s;if(s==='*')S.sites.clear();else S.sites.has(s)?S.sites.delete(s):S.sites.add(s);LS.set('pb_sites',[...S.sites]);S.depts.clear();render()});
   const depts=[...new Set(dayRows.filter(p=>!S.sites.size||S.sites.has(p.site)).map(p=>p.dept))].sort();
-  $('dept').innerHTML='<option value="">All departments</option>'+depts.map(d=>`<option ${d===S.dept?'selected':''}>${esc(d)}</option>`).join('');
-  const SO=['AM','MID','PM','NIGHT','Hub'],shs=[...new Set(dayRows.filter(p=>(!S.sites.size||S.sites.has(p.site))&&(!S.dept||p.dept===S.dept)).map(shiftOfP))].sort((a,b)=>{const i=SO.indexOf(a),j=SO.indexOf(b);return(i<0?9:i)-(j<0?9:j)||a.localeCompare(b)});
+  [...S.depts].forEach(d=>{if(!depts.includes(d))S.depts.delete(d)});
+  $('deptBtn').textContent=(S.depts.size?S.depts.size===1?[...S.depts][0]:S.depts.size+' departments':'All departments')+' ▾';
+  $('deptPop').innerHTML=`<div class="dtop"><button type="button" data-a="all">All</button><button type="button" data-a="none">Clear</button><input id="deptQ" placeholder="Find…" value="${esc(S.deptQ||'')}"></div>`+
+    depts.filter(d=>!S.deptQ||d.toLowerCase().includes(S.deptQ.toLowerCase())).map(d=>`<label><input type="checkbox" value="${esc(d)}" ${S.depts.has(d)?'checked':''}> ${esc(d)}</label>`).join('');
+  const SO=['AM','MID','PM','NIGHT','Hub'],shs=[...new Set(dayRows.filter(p=>(!S.sites.size||S.sites.has(p.site))&&dOk(p.dept)).map(shiftOfP))].sort((a,b)=>{const i=SO.indexOf(a),j=SO.indexOf(b);return(i<0?9:i)-(j<0?9:j)||a.localeCompare(b)});
   if(S.shift&&!shs.includes(S.shift))shs.push(S.shift);
   $('shift').innerHTML='<option value="">All shifts</option>'+shs.map(d=>`<option ${d===S.shift?'selected':''}>${esc(d)}</option>`).join('');
   $('byLine').checked=S.byLine;$('issCfg').style.display=S.tab==='issues'?'':'none';
@@ -363,9 +371,9 @@ function outView(dayRows){
   const pst={};dayRows.forEach(p=>{const k=(p.payroll||'')||(p.name||'').toLowerCase().replace(/[^a-z]/g,'');const o=pst[k]=pst[k]||{name:p.name,site:p.site,dept:p.dept,uid:p.uid,in:false,lastOut:'',hrs:0};
     if(inNow(p))o.in=true;if(p.outT){o.hrs+=p.tot;if(!o.lastOut||(p.outD+p.outT)>o.lastOut)o.lastOut=p.outD+' '+p.outT}});
   const allTc=S.tc.day===S.day?S.tc.rows:[];
-  const q=S.q.toLowerCase(),tc=allTc.filter(r=>(!S.sites.size||S.sites.has(r.site))&&(!S.dept||r.dept===S.dept)&&(!q||r.name.toLowerCase().includes(q)));
-  const outPpl=Object.entries(pst).filter(([k,o])=>!o.in&&o.lastOut&&(!S.sites.size||S.sites.has(o.site))&&(!S.dept||o.dept===S.dept)&&(!q||o.name.toLowerCase().includes(q)));
-  const inPpl=Object.values(pst).filter(o=>o.in&&(!S.sites.size||S.sites.has(o.site))&&(!S.dept||o.dept===S.dept)&&(!q||o.name.toLowerCase().includes(q)));
+  const q=S.q.toLowerCase(),tc=allTc.filter(r=>(!S.sites.size||S.sites.has(r.site))&&dOk(r.dept)&&(!q||r.name.toLowerCase().includes(q)));
+  const outPpl=Object.entries(pst).filter(([k,o])=>!o.in&&o.lastOut&&(!S.sites.size||S.sites.has(o.site))&&dOk(o.dept)&&(!q||o.name.toLowerCase().includes(q)));
+  const inPpl=Object.values(pst).filter(o=>o.in&&(!S.sites.size||S.sites.has(o.site))&&dOk(o.dept)&&(!q||o.name.toLowerCase().includes(q)));
   const tcKeys=new Set(allTc.map(key)),tcPpl=new Set(tc.map(key));
   const missing=allTc.length?outPpl.filter(([k])=>!tcKeys.has(k)):[];
   const sum=(a,f)=>a.reduce((x,r)=>x+f(r),0);
@@ -379,7 +387,7 @@ function outView(dayRows){
     <div class="kpi"><div class="l">REG / OT hrs</div><div class="v" style="font-size:20px">${f2(sum(tc,r=>r.reg))} / <span style="color:var(--bad)">${f2(sum(tc,r=>r.ot))}</span></div></div>
     <div class="kpi"><div class="l">Still punched in</div><div class="v" style="color:var(--warn)">${inPpl.length}</div></div>
     <div class="kpi"><div class="l">Out but not on timecard</div><div class="v" style="color:var(--bad)">${missing.length}</div></div></div>`;
-  if(!tc.length&&!S.tc.busy)h+=`<div class="empty">No Timecard Report rows for ${esc(S.day)}${S.sites.size||S.dept||q?' with these filters':''}.<br>Hit <b>⟳ PULL TIMECARD FROM UATTEND</b> to get it (today's hours show as people punch out).</div>`;
+  if(!tc.length&&!S.tc.busy)h+=`<div class="empty">No Timecard Report rows for ${esc(S.day)}${S.sites.size||S.depts.size||q?' with these filters':''}.<br>Hit <b>⟳ PULL TIMECARD FROM UATTEND</b> to get it (today's hours show as people punch out).</div>`;
   const csv=[['Site','Department','Associate','Payroll','REG','OT','Total Hrs','Punch Status','Flag']];
   if(tc.length){
     h+='<div class="grid">';
@@ -426,7 +434,12 @@ function cfgDialog(){
 /* ---------- wire ---------- */
 $('day').value=S.day;
 $('day').onchange=()=>{S.day=$('day').value||iso(new Date());load(false)};
-$('dept').onchange=()=>{S.dept=$('dept').value;render()};
+$('deptBtn').onclick=e=>{e.stopPropagation();const p=$('deptPop');p.style.display=p.style.display==='none'?'':'none'};
+$('deptPop').addEventListener('click',e=>{e.stopPropagation();const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
+  if(a==='none')S.depts.clear();else $('deptPop').querySelectorAll('input[type=checkbox]').forEach(c=>S.depts.add(c.value));render();$('deptPop').style.display=''});
+$('deptPop').addEventListener('change',e=>{if(e.target.type!=='checkbox')return;e.target.checked?S.depts.add(e.target.value):S.depts.delete(e.target.value);render();$('deptPop').style.display=''});
+$('deptPop').addEventListener('input',e=>{if(e.target.id!=='deptQ')return;S.deptQ=e.target.value;render();$('deptPop').style.display='';const q=$('deptQ');q.focus();q.setSelectionRange(q.value.length,q.value.length)});
+document.addEventListener('click',()=>{$('deptPop').style.display='none'});
 $('shift').onchange=()=>{S.shift=$('shift').value;render()};
 $('q').oninput=()=>{S.q=$('q').value;render()};
 $('byLine').onchange=()=>{S.byLine=$('byLine').checked;LS.set('pb_line',S.byLine);render()};
