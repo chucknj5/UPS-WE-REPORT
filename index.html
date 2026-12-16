@@ -350,6 +350,7 @@ body.tab-we.welocked #weLock{display:block}
 #viewATT.atsum #atMain>:not(:first-child){display:none!important}
 .sumgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:16px}.sumgrid .card{margin-top:0!important}.sumchips{display:flex;flex-wrap:wrap;gap:10px}.sumchips .kpi{min-width:150px}
 @media print{body.print-sum *{visibility:hidden}body.print-sum #atSumOut,body.print-sum #atSumOut *{visibility:visible}body.print-sum #atSumOut{position:absolute;left:0;top:0;width:100%}body.print-sum .sumgrid{display:block}}
+.mrgrid td,.mrgrid th{padding:5px 6px;font-size:12px}.mrgrid td.mrok{color:#1f7a3a;font-weight:800}.mrgrid td.mrbad{background:#fde8e8;color:#b42318;font-weight:800;cursor:pointer}.mrgrid td.mrnone{background:#b42318;color:#fff;font-size:10px}.mrgrid td.mrsel{outline:3px solid var(--accent);outline-offset:-3px}.mrgrid td.mr0{background:#f6f7f9}
 #nhTip{position:fixed;pointer-events:none;background:#1d2025;color:#fff;font-size:12px;padding:8px 10px;border-radius:6px;display:none;z-index:20;line-height:1.55}
 body.embed header,body.embed #mainTabs{display:none!important}
 #viewST .kpis{margin:18px 0 0}
@@ -461,7 +462,7 @@ body.embed header,body.embed #mainTabs{display:none!important}
     <div class="note">Grouping: Started = status STARTED · No Show = No Show I / II / III / DNU / Missing ID · Scheduled = Scheduled to Start · Other = Sent Home, DNR, Bad BG, Already Active. Show rate = Started ÷ (Started + No Show). Only title (site and name), start date, shift, status and type are loaded; SS #, phone and ID files are never read.</div></div>
 </div>
 <div id="viewEOS" style="display:none">
-  <div class="eosub" id="eoModes"><button data-m="weekly" class="on">WEEKLY</button><button data-m="qbr">QBR</button><button data-m="entry">ENTER EOS</button></div>
+  <div class="eosub" id="eoModes"><button data-m="weekly" class="on">WEEKLY</button><button data-m="qbr">QBR</button><button data-m="entry">ENTER EOS</button><button data-m="miss">MISSING REPORTS</button></div>
   <div class="card">
     <h2>EOS Report — Weekly Staffing &amp; PPH</h2>
     <p class="sub">From the SmartSuite EoS table, saved to the <b>EOS</b> tab of the uAttend Google Sheet. Opens with what's saved in the Sheet; <b>Sync</b> pulls the last 6 months from SmartSuite. Weeks end Saturday.</p>
@@ -499,6 +500,11 @@ body.embed header,body.embed #mainTabs{display:none!important}
   <div class="card" style="margin-top:18px"><h2>Weekly Detail</h2><p class="sub" id="eoDetSub"></p><div class="scroll" style="max-height:520px"><table id="eoTDet"></table></div>
     <div class="note">Fill % only counts reports that have both a requested and an actual number; PPH only counts reports with both volume and hours (blanks and zeros are left out so they don't drag the averages down).</div></div>
 </div>
+  <div id="eoMiss" style="display:none">
+    <div class="card" style="margin-top:18px"><h2>Missing EOS Reports</h2><p class="sub">Which sites, departments and shifts didn't send an EOS report, by day (through yesterday). Based on the EOS data saved from SmartSuite — hit Sync above for the latest.</p>
+      <div class="nhf"><label>Show the last <select id="mrDays"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="21">21 days</option><option value="28">28 days</option></select></label><label>Site <select id="mrSite"></select></label><button id="mrCsv" class="sec">⬇ CSV</button></div></div>
+    <div id="eoMissOut" style="margin-top:16px"></div>
+  </div>
   <div id="eoEntry" style="display:none">
     <div class="card eoe" style="margin-top:18px;max-width:820px">
       <h2>Enter EOS Data → SmartSuite</h2>
@@ -2278,7 +2284,7 @@ async function load(action,months){
     const j=await call(action,months);
     E.rows=parse(j);E.loaded=true;E.pulled=j.pulled||'';E.since=j.since||'';
     say(`✓ ${E.rows.length.toLocaleString()} reports ${E.since?'since '+E.since:'(all history)'}${E.pulled?' · last SmartSuite pull '+esc(String(E.pulled).split(' · ')[0]):''}${action==='eos'?' · saved to Google Sheets (EOS tab)':''}`);
-    fill();if(E.mode==='qbr')renderQBR();else render();
+    fill();if(E.mode==='qbr')renderQBR();else if(E.mode==='miss')renderMissing();else render();
     if(action==='eossheet'&&!E.rows.length)say('No EOS rows saved in Google Sheets yet — click ⟳ Sync from SmartSuite.');
   }catch(e){say('<span style="color:var(--bad)">✗ '+esc(e.message)+'</span>')}
   finally{clearInterval(tick);E.busy=false;['eoSync','eoAll'].forEach(i=>$(i).disabled=false)}
@@ -2483,8 +2489,44 @@ $('qbSite').onchange=e=>{QB.site=e.target.value;renderQBR()};
 $('qbExport').onclick=qbExport;
 $('qbPrint').onclick=()=>window.print();
 function eoMode(m){E.mode=m;document.querySelectorAll('#eoModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  $('eoWeekly').style.display=m==='weekly'?'':'none';$('eoQBR').style.display=m==='qbr'?'':'none';$('eoEntry').style.display=m==='entry'?'':'none';$('eoFilt').style.display=m==='weekly'?'':'none';
-  document.body.classList.toggle('eo-qbr',m==='qbr');if(m==='qbr')renderQBR();else if(m==='entry')eeLoadForm();else render()}
+  $('eoWeekly').style.display=m==='weekly'?'':'none';$('eoQBR').style.display=m==='qbr'?'':'none';$('eoEntry').style.display=m==='entry'?'':'none';$('eoMiss').style.display=m==='miss'?'':'none';$('eoFilt').style.display=m==='weekly'?'':'none';
+  document.body.classList.toggle('eo-qbr',m==='qbr');if(m==='qbr')renderQBR();else if(m==='entry')eeLoadForm();else if(m==='miss')renderMissing();else render()}
+/* ---------- MISSING REPORTS: which site / department / shift EOS reports are missing on which days ---------- */
+const MR={days:14,site:'',sel:null};
+const mrUnit=r=>[r.dept||r.line||'(no dept)',r.shift].filter(Boolean).join(' · ');
+function renderMissing(){
+  const out=$('eoMissOut');if(!E.loaded){out.innerHTML='<div class="card"><p class="hint">Loading EOS data…</p></div>';return}
+  const end=addDays(today(),-1),start=addDays(end,-(MR.days-1)),dates=[];for(let d=start;d<=end;d=addDays(d,1))dates.push(d);
+  const have={},seen={};E.rows.forEach(r=>{const k=r.site+'||'+mrUnit(r);(have[k]=have[k]||new Set()).add(r.date);(seen[r.site]=seen[r.site]||new Set()).add(mrUnit(r))});
+  const dow=d=>new Date(d+'T12:00:00Z').getUTCDay(),DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  // a report is expected on a date if that site/unit sent one on the same weekday in at least 2 of the 6 weeks before it
+  const expected=(k,d)=>{let n=0;for(let w=1;w<=6;w++)if(have[k]&&have[k].has(addDays(d,-7*w)))n++;return n>=2};
+  const sites=Object.keys(seen).filter(s=>s&&s!=='Unassigned').sort((a,b)=>siteNum(a)-siteNum(b)||a.localeCompare(b));
+  if(MR.site&&!sites.includes(MR.site))MR.site='';
+  const grid={},miss=[];let expN=0,gotN=0;
+  sites.forEach(s=>{grid[s]={};dates.forEach(d=>{const ex=[],ms=[];[...seen[s]].forEach(u=>{const k=s+'||'+u;if(expected(k,d)){ex.push(u);if(!have[k].has(d))ms.push(u)}});
+    const any=E.rows.some(r=>r.site===s&&r.date===d);grid[s][d]={ex,ms,any};expN+=ex.length;gotN+=ex.length-ms.length;ms.forEach(u=>miss.push({site:s,date:d,unit:u,none:!any}))})});
+  const S=MR.site?[MR.site]:sites,md=d=>d.slice(5).replace('-','/'),pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+  const sExp=s=>dates.reduce((a,d)=>a+grid[s][d].ex.length,0),sMiss=s=>dates.reduce((a,d)=>a+grid[s][d].ms.length,0);
+  const fExp=S.reduce((a,s)=>a+sExp(s),0),fMiss=S.reduce((a,s)=>a+sMiss(s),0);
+  let h=`<div class="kpis" style="margin-top:0">${[['Expected reports',fExp,`${md(start)} → ${md(end)}`],['Received',fExp-fMiss,pct(fExp-fMiss,fExp)+' complete'],['Missing',fMiss,'see grid'],['Days with no report at all',S.reduce((a,s)=>a+dates.filter(d=>grid[s][d].ex.length&&!grid[s][d].any).length,0),'site-days']]
+    .map(x=>`<div class="kpi"><div class="l">${x[0]}</div><div class="v"${x[0]==='Missing'&&x[1]?' style="color:var(--bad)"':''}>${x[1]}</div><div class="s">${x[2]}</div></div>`).join('')}</div>`;
+  h+=`<div class="card" style="margin-top:16px"><h2>Missing reports by site and day</h2><p class="sub">Number = reports missing that day (click it for the list). <b>✓</b> all in · <b style="color:var(--bad)">NONE</b> nothing sent that day · blank = nothing expected. A report (site + department + shift) is expected on a day when it was sent on that weekday in at least 2 of the 6 weeks before.</p><div class="scroll"><table class="mrgrid"><tr><th>Site</th>${dates.map(d=>`<th class="c">${DN[dow(d)]}<br>${md(d)}</th>`).join('')}<th class="c">Missing</th><th class="c">Complete</th></tr>`+
+    S.map(s=>`<tr><td><b>${esc(s.replace(/^Site\s+/,''))}</b></td>${dates.map(d=>{const g=grid[s][d];if(!g.ex.length)return '<td class="c mr0"></td>';if(!g.ms.length)return '<td class="c mrok">✓</td>';
+      return `<td class="c mrbad${!g.any?' mrnone':''}${MR.sel&&MR.sel.s===s&&MR.sel.d===d?' mrsel':''}" data-s="${esc(s)}" data-d="${d}" title="${esc(g.ms.join(', '))}">${g.any?g.ms.length:'NONE'}</td>`}).join('')}<td class="c"><b style="color:${sMiss(s)?'var(--bad)':'#1f7a3a'}">${sMiss(s)}</b></td><td class="c">${pct(sExp(s)-sMiss(s),sExp(s))}</td></tr>`).join('')+'</table></div></div>';
+  // list
+  const L=miss.filter(m=>(!MR.site||m.site===MR.site)&&(!MR.sel||(m.site===MR.sel.s&&m.date===MR.sel.d))).sort((a,b)=>b.date.localeCompare(a.date)||siteNum(a.site)-siteNum(b.site)||a.unit.localeCompare(b.unit));
+  h+=`<div class="card" style="margin-top:16px"><h2>Missing list ${MR.sel?`— ${esc(MR.sel.s)} · ${md(MR.sel.d)} <button class="mini" id="mrAllBtn">show all</button>`:''} <span class="hint">(${L.length})</span></h2><div class="scroll" style="max-height:480px"><table><tr><th>Date</th><th>Day</th><th>Site</th><th>Department · Shift</th><th></th></tr>`+
+    (L.length?L.map(m=>`<tr><td>${m.date}</td><td>${DN[dow(m.date)]}</td><td>${esc(m.site)}</td><td><b>${esc(m.unit)}</b></td><td>${m.none?'<span class="tag" style="background:#b42318;color:#fff">no reports that day</span>':''}</td></tr>`).join(''):'<tr><td colspan="5" class="hint">Nothing missing 🎉</td></tr>')+'</table></div></div>';
+  out.innerHTML=h;MR.list=L;
+  out.querySelectorAll('td.mrbad').forEach(td=>td.onclick=()=>{MR.sel=MR.sel&&MR.sel.s===td.dataset.s&&MR.sel.d===td.dataset.d?null:{s:td.dataset.s,d:td.dataset.d};renderMissing()});
+  const ab=$('mrAllBtn');if(ab)ab.onclick=()=>{MR.sel=null;renderMissing()};
+  $('mrSite').innerHTML='<option value="">All sites</option>'+sites.map(s=>`<option ${s===MR.site?'selected':''}>${esc(s)}</option>`).join('');
+}
+$('mrDays').onchange=()=>{MR.days=+$('mrDays').value;MR.sel=null;renderMissing()};$('mrSite').onchange=()=>{MR.site=$('mrSite').value;MR.sel=null;renderMissing()};
+$('mrCsv').onclick=()=>{if(!MR.list)return;const t=[['Date','Site','Department · Shift','No reports that day']].concat(MR.list.map(m=>[m.date,m.site,m.unit,m.none?'Yes':''])).map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='EOS_missing_reports_'+today()+'.csv';a.click()};
+
 /* ---------- ENTER EOS form -> SmartSuite ---------- */
 const EE={sites:null,depts:[],dept:'',busy:false};
 const EE_NUM=['planHrs','planVol','planHC','startAct','startReq','nh','fullAct','fullReq','actHrs','actVol','rolled'];
@@ -2572,7 +2614,7 @@ $('eoCsv').onclick=()=>{if(!E.csv)return;const t=E.csv.map(r=>r.map(v=>'"'+Strin
 function markRng(){document.querySelectorAll('#eoRng button').forEach(b=>b.classList.toggle('on',+b.dataset.w===E.weeks))}
 $('eoRng').onclick=e=>{const w=e.target.dataset&&e.target.dataset.w;if(w==null)return;E.weeks=+w;markRng();render()};
 let resizeT;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{if(document.body.classList.contains('tab-eos'))render()},200)});
-window.EOSTAB={show:()=>{if(!E.loaded&&!E.busy)load('eossheet',6);else if(E.mode==='qbr')renderQBR();else render()}};
+window.EOSTAB={show:()=>{if(!E.loaded&&!E.busy)load('eossheet',6);else if(E.mode==='qbr')renderQBR();else if(E.mode==='miss')renderMissing();else render()}};
 })();
 
 /* ===================== SCHEDULE TAB ===================== */
