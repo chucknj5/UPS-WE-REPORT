@@ -1178,6 +1178,7 @@ function render(){
   v.querySelectorAll('[data-flt]').forEach(el=>{const run=()=>{S.flt=el.value;const q=el.value.toLowerCase();el.closest('.in').querySelectorAll('tr[data-q]').forEach(tr=>tr.style.display=tr.dataset.q.includes(q)?'':'none')};el.oninput=run;run()});
   v.querySelectorAll('details[data-emp]').forEach(d=>d.ontoggle=()=>{S.openEmp=d.open?d.dataset.emp:null});
   feeWire(v);taxWire(v);
+  if(S.tab==='SUMMARY'){balWire(v,W,'WE_'+S.week);v.querySelectorAll('input[data-src="bal"]').forEach(el=>{el.oninput=null;el.onchange=()=>{inp(el.dataset.k,el.dataset.b)[el.dataset.f]=el.value;recalc()}})}
   v.querySelectorAll('[data-act]').forEach(el=>el.onclick=()=>act(el.dataset));
   v.querySelectorAll('input[data-fix]').forEach(el=>el.onchange=()=>{const f=S.files.find(x=>x.key===el.dataset.f);if(!f)return;f.fix=f.fix||{};const i=+el.dataset.fix,fl=el.dataset.fl;
     const fx=f.fix[i]=f.fix[i]||{};if(el.value.trim()===''){delete fx[fl]}else fx[fl]=el.value.trim();delete fx.ok;
@@ -1474,6 +1475,75 @@ function weekAgg(W){
   const ro={};BUCKETS.forEach(b=>{ro[b]={hs:0,hc:0,vol:0};src.forEach(f=>{const I=(S.inputs[f.key]||{})[b];if(I){ro[b].hs+=num(I.hs);ro[b].hc+=num(I.hc);ro[b].vol+=num(I.vol)}})});
   return{A,cnt,ro,src,rows};
 }
+/* ---------- week balance: target hrs / $ per line -> who to move where ---------- */
+function balPlan(W,k){
+  const src=W.days.filter(x=>x.f).map(x=>x.f);
+  const cur={};BUCKETS.forEach(b=>cur[b]={h:0,d:0});
+  src.forEach(f=>rowsFor(f).forEach(r=>{if(cur[r.bucket]){cur[r.bucket].h+=r.tot;cur[r.bucket].d+=r.pay}}));
+  const tg={};BUCKETS.forEach(b=>{const I=inp(k,b);tg[b]={h:I.bh===''||I.bh==null?null:num(I.bh),d:I.bd===''||I.bd==null?null:num(I.bd)}});
+  const TH=BUCKETS.reduce((a,b)=>a+cur[b].h,0),TD=BUCKETS.reduce((a,b)=>a+cur[b].d,0),rate=TH?TD/TH:20;
+  const score=c=>BUCKETS.reduce((a,b)=>a+(tg[b].h!=null?Math.abs(c[b].h-tg[b].h):0)+(tg[b].d!=null?Math.abs(c[b].d-tg[b].d)/rate:0),0);
+  // where a line's hours can land: its departments on that day (most hours first), else anywhere in the week
+  const deptsBy={};src.forEach(f=>rowsFor(f).forEach(r=>{if(r.fee||r.adj)return;const o=deptsBy[r.bucket]=deptsBy[r.bucket]||{};o[r.dept]=(o[r.dept]||0)+r.tot}));
+  const dayDept=(f,b)=>{const o={};rowsFor(f).forEach(r=>{if(r.bucket===b&&!r.fee&&!r.adj)o[r.dept]=(o[r.dept]||0)+r.tot});const L=Object.keys(o).sort((x,y)=>o[y]-o[x]);if(L.length)return L[0];
+    const w=deptsBy[b]||{};return Object.keys(w).sort((x,y)=>w[y]-w[x])[0]||null};
+  const lead=r=>/lead|\bfl\b|\bqc\b|super|coord|manager/i.test(r.dept+' '+(r.name||''))||r.salary!=null;
+  const cands=[];src.forEach(f=>rowsFor(f).forEach(r=>{if(r.i==null||r.moved||r.fee||r.adj||!(r.tot>0)||r.salary!=null)return;cands.push({f,r,left:r.tot,lead:lead(r),ot:r.ot>0})}));
+  const c={};BUCKETS.forEach(b=>c[b]={...cur[b]});let s0=score(c);const out=[];
+  for(let it=0;it<300;it++){
+    let best=null;
+    const over=BUCKETS.filter(b=>(tg[b].h!=null&&c[b].h>tg[b].h+.01)||(tg[b].d!=null&&c[b].d>tg[b].d+.5)),under=BUCKETS.filter(b=>(tg[b].h!=null&&c[b].h<tg[b].h-.01)||(tg[b].d!=null&&c[b].d<tg[b].d-.5));
+    if(!over.length||!under.length)break;
+    cands.forEach(x=>{if(x.left<=.01||!over.includes(x.r.bucket))return;const pr=x.r.pay/x.r.tot;
+      under.forEach(b=>{if(b===x.r.bucket)return;const to=dayDept(x.f,b);if(!to)return;
+        const need=Math.max(tg[b].h!=null?tg[b].h-c[b].h:0,tg[b].d!=null?(tg[b].d-c[b].d)/pr:0,tg[x.r.bucket].h!=null?c[x.r.bucket].h-tg[x.r.bucket].h:0,tg[x.r.bucket].d!=null?(c[x.r.bucket].d-tg[x.r.bucket].d)/pr:0);
+        [x.left,Math.round(Math.min(x.left,Math.max(.25,need))*4)/4].forEach(h=>{if(h<=0||h>x.left+.001)return;
+          const d=h*pr,t={...c,[x.r.bucket]:{h:c[x.r.bucket].h-h,d:c[x.r.bucket].d-d},[b]:{h:c[b].h+h,d:c[b].d+d}};
+          const sc=score(t)+(x.lead?.5:0)+(x.ot?.25:0)+(h<x.left-.001?.05:0); // regular associates first, whole days preferred
+          if(sc<s0-.01&&(!best||sc<best.sc))best={sc,raw:score(t),x,b,to,h,d}})})});
+    if(!best)break;
+    const {x,b,h,d}=best;c[x.r.bucket].h-=h;c[x.r.bucket].d-=d;c[b].h+=h;c[b].d+=d;x.left-=h;s0=best.raw;
+    out.push({f:x.f,i:x.r.i,name:x.r.name,from:x.r.dept,fromB:x.r.bucket,to:best.to,toB:b,hrs:h,pay:d,whole:Math.abs(h-x.r.tot)<.001,day:label(x.f)});
+  }
+  return {cur,tg,after:c,moves:out,rate};
+}
+function balPanel(W,k){
+  const P=balPlan(W,k),S2=S.bal=S.bal||{};const md=x=>x.f?label(x.f):'';
+  const anyT=BUCKETS.some(b=>P.tg[b].h!=null||P.tg[b].d!=null);
+  const hasBal=W.days.some(x=>x.f&&(x.f.moves||[]).some(m=>m.bal));
+  let h=`<div class="mvbox noprint" style="display:block;margin-top:14px"><div class="ihd"><b>BALANCE LINES — move hours / dollars between lines</b><span class="cnt">week ${mdy(W.sun).slice(0,5)} – ${mdy(W.sat).slice(0,5)}</span></div>
+  <p class="hint" style="margin:4px 0 8px">Type what each line should come to for the week (hours and/or dollars — blank = leave that line alone). The plan below says exactly <b>who to move, which day, and to which department</b> to get there. Moving hours moves that person's pay with them, so dollars shift by each person's rate. <b>APPLY</b> adds the moves to each day (undo any time).</p>
+  <div class="scroll"><table class="orig rb"><thead><tr><th>Line</th><th>Current Hrs</th><th>Target Hrs</th><th>Hrs Diff</th><th>Current $</th><th>Target $</th><th>$ Diff</th><th>After plan Hrs</th><th>After plan $</th></tr></thead><tbody>`;
+  const dc=(v,fmt)=>`<td class="${v>.005?'pos':v<-.005?'neg':''}">${(v>0?'+':'')+fmt(v)}</td>`;
+  let t={ch:0,cd:0,th:0,td:0,ah:0,ad:0};
+  BUCKETS.forEach(b=>{const cu=P.cur[b],g=P.tg[b],a=P.after[b],I=inp(k,b);if(!cu.h&&!cu.d&&g.h==null&&g.d==null)return;
+    t.ch+=cu.h;t.cd+=cu.d;t.th+=g.h!=null?g.h:cu.h;t.td+=g.d!=null?g.d:cu.d;t.ah+=a.h;t.ad+=a.d;
+    const in2=(fl,v)=>`<input data-k="${k}" data-b="${b}" data-f="${fl}" data-src="bal" value="${esc(v||'')}" inputmode="decimal" placeholder="—">`;
+    h+=`<tr><td>${b}</td><td>${f2(cu.h)}</td><td>${in2('bh',I.bh)}</td>${g.h!=null?dc(g.h-cu.h,f2):'<td>–</td>'}<td>${$m(cu.d)}</td><td>${in2('bd',I.bd)}</td>${g.d!=null?dc(g.d-cu.d,$m):'<td>–</td>'}
+      <td><b>${f2(a.h)}</b>${g.h!=null?` <span class="tag ${Math.abs(a.h-g.h)<.01?'':'rm'}">${Math.abs(a.h-g.h)<.01?'✓':(a.h-g.h>0?'+':'')+f2(a.h-g.h)}</span>`:''}</td><td><b>${$m(a.d)}</b>${g.d!=null?` <span class="tag ${Math.abs(a.d-g.d)<1?'':'rm'}">${Math.abs(a.d-g.d)<1?'✓':(a.d-g.d>0?'+':'-')+$m(Math.abs(a.d-g.d)).replace('-','')}</span>`:''}</td></tr>`});
+  h+=`<tr class="tot"><td>TOTAL</td><td>${f2(t.ch)}</td><td>${f2(t.th)}</td><td></td><td>${$m(t.cd)}</td><td>${$m(t.td)}</td><td></td><td>${f2(t.ah)}</td><td>${$m(t.ad)}</td></tr></tbody></table></div>`;
+  if(Math.abs(t.th-t.ch)>.01)h+=`<div class="warn" style="margin:6px 0">Targets add up to ${f2(t.th)} hrs but the week has ${f2(t.ch)} hrs — moving people only shifts hours between lines, so the total can't change here (use Match Report to Handshake on each day to add or take off hours).</div>`;
+  // quick move
+  h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:10px 0"><b style="align-self:center">Quick:</b> move <input id="balQH" inputmode="decimal" placeholder="hrs" style="width:70px"> hrs from <select id="balQF">${BUCKETS.filter(b=>P.cur[b].h).map(b=>`<option>${b}</option>`).join('')}</select> to <select id="balQT">${BUCKETS.map(b=>`<option>${b}</option>`).join('')}</select> <button data-balq="1">SET TARGETS</button> <button data-balclr="1">CLEAR TARGETS</button>${hasBal?' <button data-balundo="1">UNDO BALANCE MOVES</button>':''}</div>`;
+  if(anyT){
+    h+=`<h3 style="margin:8px 0 4px">Who to move (${P.moves.length})</h3>`;
+    if(!P.moves.length)h+=`<p class="hint">Nothing to move — the lines already match, or no one can be moved to close the gap (only regular hourly associates are moved; salaried skipped).</p>`;
+    else{h+=`<div class="scroll" style="max-height:420px"><table class="orig"><thead><tr><th>#</th><th>Day</th><th>Employee</th><th>From department (line)</th><th>Move to department (line)</th><th>Hours</th><th>$</th></tr></thead><tbody>${P.moves.map((m,n)=>`<tr><td>${n+1}</td><td>${esc(m.day)}</td><td style="text-align:left"><b>${esc(m.name)}</b></td><td style="text-align:left">${esc(m.from)} <span class="hint">(${m.fromB})</span></td><td style="text-align:left"><b>${esc(m.to)}</b> <span class="hint">(${m.toB})</span></td><td>${f2(m.hrs)}${m.whole?'':' <span class="hint">part</span>'}</td><td>${$m(m.pay)}</td></tr>`).join('')}</tbody></table></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="pri" data-balapply="1">APPLY ${P.moves.length} MOVE(S)</button><button data-balcsv="1">⬇ CSV</button></div>`}
+  }
+  S.balLast=P;return h+'</div>';
+}
+function balWire(v,W,k){
+  const q=s=>v.querySelector(s);
+  const b1=q('[data-balapply]');if(b1)b1.onclick=()=>{const P=S.balLast;if(!P||!P.moves.length)return;P.moves.forEach((m,n)=>{m.f.moves=m.f.moves||[];m.f.moves.push({id:Date.now()+n+Math.random(),kind:'emp',bal:true,i:m.i,from:m.from,to:m.to,hrs:m.hrs})});
+    BUCKETS.forEach(b=>{const I=inp(k,b);I.bh='';I.bd=''});render()};
+  const b2=q('[data-balundo]');if(b2)b2.onclick=()=>{if(!confirm('Undo all balance moves for this week?'))return;W.days.forEach(x=>{if(x.f)x.f.moves=(x.f.moves||[]).filter(m=>!m.bal)});render()};
+  const b3=q('[data-balclr]');if(b3)b3.onclick=()=>{BUCKETS.forEach(b=>{const I=inp(k,b);I.bh='';I.bd=''});render()};
+  const b4=q('[data-balq]');if(b4)b4.onclick=()=>{const hh=num(q('#balQH').value),fr=q('#balQF').value,to=q('#balQT').value;if(!hh||fr===to)return alert('Enter hours and two different lines.');
+    const P=balPlan(W,k);const If=inp(k,fr),It=inp(k,to);If.bh=String(+(P.cur[fr].h-hh).toFixed(2));It.bh=String(+(P.cur[to].h+hh).toFixed(2));render()};
+  const b5=q('[data-balcsv]');if(b5)b5.onclick=()=>{const P=S.balLast;if(!P)return;const t=[['Day','Employee','From department','From line','To department','To line','Hours','Dollars']].concat(P.moves.map(m=>[m.day,m.name,m.from,m.fromB,m.to,m.toB,m.hrs.toFixed(2),m.pay.toFixed(2)])).map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='WE_balance_moves_'+mdy(W.sat).replace(/\//g,'-')+'.csv';a.click()};
+}
 function summaryView(W){
   const{A,cnt,ro,src,rows}=weekAgg(W);
   const k='WE_'+S.week;
@@ -1485,6 +1555,7 @@ function summaryView(W){
   const taxT=rows.reduce((a,r)=>a+(r.tax||0),0);
   h+=`<div class="rsub">${taxT?`Includes ${$m(taxT)} tax markup (${TAX.pct}%) · `:''}${feeT?`Includes ${$m(feeT)} onsite fee · `:''}${mdy(W.sun)} – ${mdy(W.sat)} · ${W.days.filter(x=>x.f).length} of 7 days loaded${W.ranges.length?' · period file':''}</div>`;
   h+=sumTable(k,A,{ro,cnt,inv:true});
+  h+=balPanel(W,k);
   h+=`<h3>Daily Hours / Billing</h3><div class="scroll"><table class="orig"><thead><tr><th>Line</th>${W.days.map(x=>`<th>${DAYS[x.d.getDay()]}<br>${mdy(x.d).slice(0,5)}</th>`).join('')}<th>Week</th></tr></thead><tbody>`;
   const per=W.days.map(x=>x.f?agg(rowsFor(x.f)):null);
   BUCKETS.forEach(b=>{if(!A.b[b].tot)return;h+=`<tr><td><b>${b}</b></td>${per.map(p=>`<td>${p?hr(p.b[b].tot):''}</td>`).join('')}<td><b>${hr(A.b[b].tot)}</b></td></tr>`});
