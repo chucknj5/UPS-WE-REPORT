@@ -1578,23 +1578,16 @@ function xBlock(ws,A,opt){ // opt:{cnt, hs(b), vol(b) => value or formula, inv:b
   return{firstRow:first,totRow:r,bucketRows:Object.fromEntries(bs.map((b,i)=>[b,first+i*2])),next:nr+11};
 }
 function xSection(ws,row,title){ws.mergeCells(`A${row}:J${row}`);const c=xSet(ws,'A'+row,title,{h:'left',color:'FFFFFFFF',fill:'FF351C15'});return row+1}
-function xDetail(ws,row,f){
+function xDetail(ws,row,f){ // final data only: no adjustment notes, no highlighting
   row=xSection(ws,row,'TIMECARD DETAIL — '+label(f));
-  const cols=[['A','D','EMPLOYEE NAME'],['E','H','DEPARTMENT'],['I','J','LINE'],['K','L','REG'],['M','N','OT'],['O','O','TOTAL'],['P','P','TOTAL PAY'],['Q','S','ADJUSTMENT']];
+  const cols=[['A','D','EMPLOYEE NAME'],['E','H','DEPARTMENT'],['I','J','LINE'],['K','L','REG'],['M','N','OT'],['O','O','TOTAL'],['P','P','TOTAL PAY']];
   cols.forEach(([a,b,t])=>{if(a!==b)ws.mergeCells(`${a}${row}:${b}${row}`);xSet(ws,a+row,t,{fill:'FFE7E6E6'});ws.getCell(a+row).border={top:THIN,bottom:THIN,left:THIN,right:THIN}});
   row++;
-  const rows=rowsFor(f).slice().sort((a,b)=>a.dept.localeCompare(b.dept)||a.name.localeCompare(b.name));
+  const rows=rowsFor(f).filter(r=>!r.removed&&!r.adj&&r.name&&(Math.abs(r.tot)>0.004||Math.abs(r.pay)>0.004)).slice().sort((a,b)=>a.dept.localeCompare(b.dept)||a.name.localeCompare(b.name));
   rows.forEach(r=>{
-    const src=r.i!=null?f.rows.find(x=>x.i===r.i):null;
-    const fixNote=r.fixed?'Corrected'+(src&&punchWhy(f,src)?' ('+punchWhy(f,src)+')':'')+(src&&isNoRate(src)?' rate $'+r.rateUsed.toFixed(2):''):r.savedRate?'Saved rate $'+r.rateUsed.toFixed(2):'';
-    const openNote=!r.fixed&&src&&!r.moved?(isNoRate(src)&&r.salary==null&&!r.savedRate&&!((f.fix||{})[r.i]||{}).ok?'NO BILL RATE':punchWhy(f,src)&&!((f.fix||{})[r.i]||{}).ok?'MISSED PUNCH? '+punchWhy(f,src):''):'';
-    const note00=r.tax?'incl. '+TAX.pct+'% tax $'+f2(r.tax):'';
-    const note0=r.fee?'Onsite fee':r.removed?'Removed from report':r.moved?'Moved from '+r.from:r.adj?(r.tot<0?'Moved to '+r.to:'Moved from '+r.from):r.trimmed?'Trimmed '+f2(r.trimmed)+' hrs':r.added?'Added '+f2(r.added)+' hrs':r.touched?'Partly moved':'';
-    const salNote=r.salary!=null?'Salary $'+f2(r.salary)+'/day'+(r.sdays>1?' × '+r.sdays+' days':''):'';
-    const note=[note0,fixNote,salNote,openNote].filter(Boolean).join(' · ');const noteX=[note,note00].filter(Boolean).join(' · ');
-    const v=[r.name,r.dept,r.bucket,+r.reg.toFixed(2),+r.ot.toFixed(2),+r.tot.toFixed(2),+r.pay.toFixed(2),noteX];
+    const v=[r.name,r.dept,r.bucket,+r.reg.toFixed(2),+r.ot.toFixed(2),+r.tot.toFixed(2),+r.pay.toFixed(2)];
     cols.forEach(([a,b],i)=>{if(a!==b)ws.mergeCells(`${a}${row}:${b}${row}`);
-      const c=xSet(ws,a+row,v[i],{b:false,h:i<3||i===7?'left':'right',fmt:i===6?XC.$:i>2&&i<6?XC.h:undefined,fill:openNote?'FFFFFF00':r.removed||r.trimmed?'FFFCE4D6':note?'FFE2F0D9':undefined});
+      const c=xSet(ws,a+row,v[i],{b:false,h:i<3?'left':'right',fmt:i===6?XC.$:i>2&&i<6?XC.h:undefined});
       c.border={top:THIN,bottom:THIN,left:THIN,right:THIN}});
     row++;
   });
@@ -1644,14 +1637,6 @@ document.getElementById('btnXlsx').onclick=async()=>{
   line('BILLING',p=>p.t.pay,'"$"#,##0',true);
   ws.mergeCells(`A${row}:B${row}`);xSet(ws,'A'+row,'HEADCOUNT',{h:'left'});per.forEach((p,i)=>xSet(ws,dcols[i]+row,p?p.t.head:null));xSet(ws,'J'+row,A.t.head);row++;
   xBox(ws,hdrRow,1,row-1,10);
-  // moves log
-  const log=[];W.days.map(x=>x.f).concat(W.ranges).forEach(f=>{if(!f)return;const ar=applyMoves(f);(f.moves||[]).forEach(m=>{const a=moveAmt(ar,m);log.push([label(f),moveDesc(f,m),a.hrs,a.pay])})});
-  if(log.length){
-    row=xSection(ws,row+2,'HOURS MOVED ('+log.length+')');
-    const lc=[['A','B','DATE'],['C','H','MOVE'],['I','I','HOURS'],['J','J','BILLING']];
-    const put=(vals,hdr)=>{lc.forEach(([a,b,tt],i)=>{if(a!==b)ws.mergeCells(`${a}${row}:${b}${row}`);const c=xSet(ws,a+row,hdr?tt:vals[i],{b:hdr,h:i===1&&!hdr?'left':'center',fill:hdr?'FFE7E6E6':undefined,fmt:i===2?XC.h:i===3?XC.$:undefined});c.border={top:THIN,bottom:THIN,left:THIN,right:THIN}});row++};
-    put(null,true);log.forEach(v=>put([v[0],v[1],+v[2].toFixed(2),+v[3].toFixed(2)],false));
-  }
   wb.views=[{activeTab:wb.worksheets.length-1}];
   const buf=await wb.xlsx.writeBuffer();
   const code=(t.replace(/^UPS\s*/i,'').replace(/^MULTI-SITE.*/,'MULTI')||siteLbl()).replace(/[^\w.]/g,'');
